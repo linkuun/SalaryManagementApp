@@ -1,0 +1,233 @@
+@model SalaryManagementApp.Models.ViewModels.PhuCapIndexViewModel
+@using SalaryManagementApp.Models
+@{
+    ViewData["Title"] = "Phụ Cấp & Khấu Trừ";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/phucap.css" asp-append-version="true" />
+}
+
+<!-- ── STAT ROW ───────────────────────────────────────────── -->
+<div class="pc-stat-row fade-in">
+    <div class="pc-stat-card" style="border-top:3px solid #6C63FF;">
+        <div class="pc-stat-icon" style="background:rgba(108,99,255,0.12);">
+            <i data-lucide="trending-up" style="width:20px;height:20px;stroke:#6C63FF;fill:none;"></i>
+        </div>
+        <div>
+            <div class="pc-stat-val">@Model.SoPhuCap</div>
+            <div class="pc-stat-lbl">Loại phụ cấp</div>
+        </div>
+    </div>
+    <div class="pc-stat-card" style="border-top:3px solid #0D9488;">
+        <div class="pc-stat-icon" style="background:rgba(13,148,136,0.12);">
+            <i data-lucide="plus-circle" style="width:20px;height:20px;stroke:#0D9488;fill:none;"></i>
+        </div>
+        <div>
+            <div class="pc-stat-val pc-money-teal">@Model.TongPhuCap.ToString("N0") ₫</div>
+            <div class="pc-stat-lbl">Tổng phụ cấp / người</div>
+        </div>
+    </div>
+    <div class="pc-stat-card" style="border-top:3px solid #E11D48;">
+        <div class="pc-stat-icon" style="background:rgba(225,29,72,0.12);">
+            <i data-lucide="minus-circle" style="width:20px;height:20px;stroke:#E11D48;fill:none;"></i>
+        </div>
+        <div>
+            <div class="pc-stat-val pc-money-red">@Model.TongKhauTru.ToString("N0") ₫</div>
+            <div class="pc-stat-lbl">Tổng khấu trừ / người</div>
+        </div>
+    </div>
+    <div class="pc-stat-card" style="border-top:3px solid #F59E0B;">
+        <div class="pc-stat-icon" style="background:rgba(245,158,11,0.12);">
+            <i data-lucide="calculator" style="width:20px;height:20px;stroke:#F59E0B;fill:none;"></i>
+        </div>
+        <div>
+            <!-- Tra cứu thuế TNCN nhanh -->
+            <div class="pc-stat-lbl" style="margin-bottom:4px;">Tra cứu thuế TNCN</div>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <input type="number" id="thuNhapInput" placeholder="Thu nhập..."
+                       class="pc-input-sm" style="width:130px;" />
+                <button onclick="traCuuThue()" class="btn btn-sm btn-outline">Tính</button>
+            </div>
+            <div id="ketQuaThue" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ── THÔNG TIN BHXH cố định ─────────────────────────────── -->
+<div class="card fade-in" style="margin-bottom:18px;">
+    <div class="card-header">
+        <div class="card-title">
+            <i data-lucide="shield" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+            Khấu trừ bắt buộc (tự động tính khi lập bảng lương)
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="pc-mandatory-grid">
+            <div class="pc-mandatory-item">
+                <div class="pc-mandatory-icon" style="background:rgba(239,68,68,0.1);">
+                    <i data-lucide="heart" style="width:18px;height:18px;stroke:#EF4444;fill:none;"></i>
+                </div>
+                <div>
+                    <div class="pc-mandatory-name">BHXH</div>
+                    <div class="pc-mandatory-rate">8% lương cơ bản</div>
+                    <div class="pc-mandatory-note">Bảo hiểm xã hội</div>
+                </div>
+            </div>
+            <div class="pc-mandatory-item">
+                <div class="pc-mandatory-icon" style="background:rgba(245,158,11,0.1);">
+                    <i data-lucide="landmark" style="width:18px;height:18px;stroke:#F59E0B;fill:none;"></i>
+                </div>
+                <div>
+                    <div class="pc-mandatory-name">Thuế TNCN</div>
+                    <div class="pc-mandatory-rate">Lũy tiến 5% → 35%</div>
+                    <div class="pc-mandatory-note">Giảm trừ bản thân 11 triệu/tháng</div>
+                </div>
+            </div>
+            <div class="pc-mandatory-item">
+                <div class="pc-mandatory-icon" style="background:rgba(108,99,255,0.1);">
+                    <i data-lucide="info" style="width:18px;height:18px;stroke:#6C63FF;fill:none;"></i>
+                </div>
+                <div>
+                    <div class="pc-mandatory-name">Công thức thực lĩnh</div>
+                    <div class="pc-mandatory-rate" style="font-size:12px;color:var(--text-secondary);">
+                        Lương CB + Phụ cấp − BHXH − Thuế TNCN
+                    </div>
+                    <div class="pc-mandatory-note">Áp dụng khi tạo bảng lương</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── DANH MỤC PHỤ CẤP ──────────────────────────────────── -->
+<div class="card fade-in">
+    <div class="card-header">
+        <div class="card-title">
+            <i data-lucide="list" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+            Danh mục phụ cấp & khấu trừ
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+            <!-- Filter tabs -->
+            <div class="pc-filter-tabs">
+                <a asp-action="Index" class="pc-tab @(Model.LoaiFilter == null ? "active" : "")">Tất cả</a>
+                <a asp-action="Index" asp-route-loai="PhuCap" class="pc-tab @(Model.LoaiFilter == "PhuCap" ? "active" : "")">Phụ cấp</a>
+                <a asp-action="Index" asp-route-loai="KhauTru" class="pc-tab @(Model.LoaiFilter == "KhauTru" ? "active" : "")">Khấu trừ</a>
+            </div>
+            <a asp-action="Create" class="btn btn-primary btn-sm">
+                <i data-lucide="plus" style="width:15px;height:15px;"></i>
+                Thêm mới
+            </a>
+        </div>
+    </div>
+
+    @if (!Model.DanhMuc.Any())
+    {
+        <div class="empty-state">
+            <i data-lucide="sliders-horizontal" style="width:48px;height:48px;stroke:var(--border-strong);fill:none;opacity:0.5;"></i>
+            <div class="empty-state-title" style="margin-top:16px;">Chưa có danh mục nào</div>
+            <p class="empty-state-text">Thêm phụ cấp hoặc khấu trừ để áp dụng khi tính lương.</p>
+            <a asp-action="Create" class="btn btn-primary" style="margin-top:16px;">
+                <i data-lucide="plus" style="width:16px;height:16px;"></i> Thêm ngay
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrapper">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Tên phụ cấp / khấu trừ</th>
+                        <th>Loại</th>
+                        <th>Số tiền</th>
+                        <th>Mô tả</th>
+                        <th style="text-align:center;width:100px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.DanhMuc.Count; i++)
+                    {
+                        var pc = Model.DanhMuc[i];
+                        <tr>
+                            <td style="color:var(--text-muted);font-size:12px;font-weight:600;">@(i + 1)</td>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <div class="pc-type-icon @(pc.Loai == LoaiPhuCap.PhuCap ? "pc-icon-add" : "pc-icon-sub")">
+                                        <i data-lucide="@(pc.Loai == LoaiPhuCap.PhuCap ? "plus" : "minus")"
+                                           style="width:12px;height:12px;"></i>
+                                    </div>
+                                    <span style="font-weight:600;color:var(--text-primary);">@pc.TenPhuCap</span>
+                                </div>
+                            </td>
+                            <td>
+                                @if (pc.Loai == LoaiPhuCap.PhuCap)
+                                {
+                                    <span class="badge badge-success">Phụ cấp</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">Khấu trừ</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="@(pc.Loai == LoaiPhuCap.PhuCap ? "pc-money-teal" : "pc-money-red")"
+                                      style="font-weight:700;font-size:14px;">
+                                    @(pc.Loai == LoaiPhuCap.PhuCap ? "+" : "−")@pc.SoTien.ToString("N0") ₫
+                                </span>
+                            </td>
+                            <td style="font-size:13px;color:var(--text-muted);">@(pc.MoTa ?? "--")</td>
+                            <td>
+                                <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
+                                    <a asp-action="Edit" asp-route-id="@pc.PhuCapId"
+                                       class="nv-action-btn" data-tooltip="Chỉnh sửa"
+                                       style="color:var(--primary);">
+                                        <i data-lucide="pencil" style="width:15px;height:15px;"></i>
+                                    </a>
+                                    <button type="button"
+                                            class="nv-action-btn"
+                                            style="color:var(--danger);border:none;background:none;cursor:pointer;padding:6px;"
+                                            data-confirm-delete="@pc.TenPhuCap"
+                                            data-form-id="delForm_@pc.PhuCapId">
+                                        <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
+                                    </button>
+                                    <form id="delForm_@pc.PhuCapId"
+                                          asp-action="Delete" asp-route-id="@pc.PhuCapId"
+                                          method="post" style="display:none;">
+                                        @Html.AntiForgeryToken()
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+<script>
+async function traCuuThue() {
+    const input = document.getElementById('thuNhapInput');
+    const result = document.getElementById('ketQuaThue');
+    const val = parseFloat(input.value);
+    if (isNaN(val) || val <= 0) {
+        result.textContent = 'Nhập thu nhập chịu thuế hợp lệ.';
+        return;
+    }
+    try {
+        const res = await fetch(`/PhuCap/TinhThue?thuNhapChiuThue=${val}`);
+        const data = await res.json();
+        result.innerHTML = `Thuế TNCN: <strong style="color:var(--danger)">${data.thue.toLocaleString('vi-VN')} ₫</strong>`;
+    } catch {
+        result.textContent = 'Lỗi tính thuế.';
+    }
+}
+
+document.getElementById('thuNhapInput')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') traCuuThue();
+});
+</script>
+}

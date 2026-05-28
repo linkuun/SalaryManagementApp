@@ -1,0 +1,342 @@
+﻿<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <!-- Anti-flash: apply theme trước khi render -->
+    <script>
+        (function() {
+            var theme = localStorage.getItem('salary-app-theme');
+            if (theme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="AOF Salary — Hệ thống quản lý lương nhân viên" />
+    <title>@ViewData["Title"] — AOF Salary</title>
+
+    <!-- Font Be Vietnam Pro -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Lucide Icons (SVG icon library, mã nguồn mở) -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <!-- CSS chính (tách riêng) -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+
+    <!-- Favicon inline SVG -->
+    <link rel="icon" href="~/images/logo.jpg" type="image/jpeg" />
+
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+
+<!-- Overlay khi sidebar mở trên mobile -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<div class="app-wrapper">
+
+    <!-- ═══════════════════════════════════════════
+         SIDEBAR
+    ═══════════════════════════════════════════ -->
+    <aside class="sidebar" id="sidebar">
+
+        <!-- Logo -->
+        <a href="/" class="sidebar-logo">
+            <div class="sidebar-logo-avatar">
+                <img src="/images/logo.jpg" alt="AOF"
+                    onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+                <span class="sidebar-logo-avatar-fallback">AOF</span>
+            </div>
+            <div class="sidebar-logo-text">
+                <div class="sidebar-logo-title">
+                    <span class="logo-aof">AOF</span>
+                    <span class="logo-salary"> SALARY</span>
+                </div>
+                <div class="sidebar-logo-divider"></div>
+                <span class="sidebar-logo-sub">Payroll Management</span>
+            </div>
+        </a>
+
+        <!-- Navigation -->
+        <nav class="sidebar-nav" role="navigation" aria-label="Menu chính">
+
+            <!-- Tổng quan -->
+            <div class="nav-section-title">Tổng quan</div>
+
+            <div class="nav-item">
+                <a href="/" class="nav-link" data-label="Trang chủ">
+                    <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
+                    <span class="nav-label">Trang chủ</span>
+                </a>
+            </div>
+
+            <!-- Nhân sự -->
+            <div class="nav-section-title">Nhân sự</div>
+
+            <div class="nav-item">
+                <a href="/NhanVien" class="nav-link" data-label="Nhân Viên">
+                    <span class="nav-icon"><i data-lucide="users"></i></span>
+                    <span class="nav-label">Nhân Viên</span>
+                </a>
+            </div>
+
+            <div class="nav-item">
+                <a href="/PhongBan" class="nav-link" data-label="Phòng Ban">
+                    <span class="nav-icon"><i data-lucide="building"></i></span>
+                    <span class="nav-label">Phòng Ban</span>
+                </a>
+            </div>
+
+            <div class="nav-item">
+                <a href="/ChamCong" class="nav-link" data-label="Chấm Công">
+                    <span class="nav-icon"><i data-lucide="calendar-check"></i></span>
+                    <span class="nav-label">Chấm Công</span>
+                </a>
+            </div>
+
+            <!-- Lương & Tài chính -->
+            <div class="nav-section-title">Lương & Tài chính</div>
+
+            <div class="nav-item">
+                <a href="/BangLuong" class="nav-link" data-label="Bảng Lương">
+                    <span class="nav-icon"><i data-lucide="wallet"></i></span>
+                    <span class="nav-label">Bảng Lương</span>
+                </a>
+            </div>
+
+            <div class="nav-item">
+                <a href="/PhuCap" class="nav-link" data-label="Phụ Cấp & Khấu Trừ">
+                    <span class="nav-icon"><i data-lucide="sliders-horizontal"></i></span>
+                    <span class="nav-label">Phụ Cấp & Khấu Trừ</span>
+                </a>
+            </div>
+
+            <!-- Hệ thống -->
+            <div class="nav-section-title">Hệ thống</div>
+
+            <div class="nav-item">
+                <a href="/BaoCao" class="nav-link" data-label="Báo Cáo">
+                    <span class="nav-icon"><i data-lucide="bar-chart-2"></i></span>
+                    <span class="nav-label">Báo Cáo</span>
+                </a>
+            </div>
+
+            <div class="nav-item">
+                <a href="/CaiDat" class="nav-link" data-label="Cài Đặt">
+                    <span class="nav-icon"><i data-lucide="settings"></i></span>
+                    <span class="nav-label">Cài Đặt</span>
+                </a>
+            </div>
+
+        </nav>
+
+        <!-- Footer user -->
+        <div class="sidebar-footer">
+            <div class="sidebar-user" data-dropdown="userDropdownSidebar"
+                 data-tooltip="Tuỳ chọn tài khoản">
+                <div class="user-avatar">AD</div>
+                <div class="user-info">
+                    <div class="user-name">Admin</div>
+                    <div class="user-role">Quản trị viên</div>
+                </div>
+                <span style="margin-left:auto;opacity:0.5"><i data-lucide="more-vertical" style="width:14px;height:14px;color:var(--text-sidebar)"></i></span>
+            </div>
+
+            <!-- Dropdown user sidebar -->
+            <div class="dropdown-menu" id="userDropdownSidebar"
+                 style="bottom:70px;top:auto;left:12px;right:12px;min-width:unset">
+                <a href="/Profile" class="dropdown-item"><i data-lucide="user" style="width:15px;height:15px"></i> Hồ sơ cá nhân</a>
+                <a href="/DoiMatKhau" class="dropdown-item"><i data-lucide="lock" style="width:15px;height:15px"></i> Đổi mật khẩu</a>
+                <div class="dropdown-divider"></div>
+                <a href="/DangXuat" class="dropdown-item danger"><i data-lucide="log-out" style="width:15px;height:15px"></i> Đăng xuất</a>
+            </div>
+        </div>
+
+    </aside>
+    <!-- /SIDEBAR -->
+
+
+    <!-- ═══════════════════════════════════════════
+         MAIN CONTENT
+    ═══════════════════════════════════════════ -->
+    <div class="main-content" id="mainContent">
+
+        <!-- ── NAVBAR TOP ── -->
+        <header class="navbar-top">
+            @* <div class="navbar-left">
+                <!-- Nút mở sidebar trên mobile -->
+                <button class="icon-btn" id="sidebarToggle"
+                        aria-label="Mở menu" title="Menu">
+                    <i data-lucide="menu"></i>
+                </button>
+            </div> *@
+
+        @* Nút mở sidebar trên mobile đã được chuyển vào bên trái để dễ thao tác bằng tay khi cầm điện thoại, đồng thời tách biệt với phần breadcrumb và title để tránh rối mắt. Breadcrumb và title sẽ được hiển thị trong phần thân trang (page body) thay vì navbar để tối ưu trải nghiệm người dùng trên mobile. *@
+            <div class="navbar-left">
+                <!-- Nút mở sidebar trên mobile -->
+                <button class="icon-btn" id="sidebarToggle"
+                        aria-label="Mở menu" title="Menu">
+                    <i data-lucide="menu"></i>
+                </button>
+
+                <!-- Breadcrumb + Page title -->
+                <div>
+                    <div class="breadcrumb-nav">
+                        @if (ViewData["Breadcrumb"] != null)
+                        {
+                            <span>›</span>
+                            <span>@ViewData["Breadcrumb"]</span>
+                        }
+                    </div>
+                    <div class="page-title">@ViewData["Title"]</div>
+                </div>
+            </div>
+
+            <div class="navbar-right">
+
+                <!-- Search -->
+                <div class="navbar-search">
+                    <span class="navbar-search-icon"><i data-lucide="search" style="width:14px;height:14px"></i></span>
+                    <input type="text" placeholder="Tìm kiếm nhanh..."
+                           aria-label="Tìm kiếm" id="globalSearch" />
+                </div>
+
+                <!-- Thông báo -->
+                <div class="dropdown">
+                    <button class="icon-btn" data-dropdown="notifDropdown"
+                            aria-label="Thông báo" title="Thông báo">
+                        <i data-lucide="bell"></i>
+                        <span class="notif-badge"></span>
+                    </button>
+                    <div class="dropdown-menu" id="notifDropdown" style="min-width:280px">
+                        <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
+                            <span style="font-size:14px;font-weight:700;color:var(--text-primary)">Thông báo</span>
+                        </div>
+                        <div style="padding:12px 16px">
+                            <p style="font-size:13px;color:var(--text-muted);text-align:center;padding:16px 0">
+                                Không có thông báo mới
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dark / Light Toggle -->
+                <button class="theme-toggle" id="themeToggle"
+                        aria-label="Chuyển đổi giao diện"
+                        title="Chuyển giao diện sáng/tối">
+                </button>
+
+                <!-- User menu navbar -->
+                <div class="dropdown">
+                    <button class="icon-btn" data-dropdown="navUserDropdown"
+                            style="gap:6px;width:auto;padding:4px 8px;border-radius:20px;border:1px solid var(--border)"
+                            aria-label="Menu tài khoản">
+                        <div class="avatar avatar-sm">AD</div>
+                        <span style="font-size:13px;font-weight:600;color:var(--text-primary)">Admin</span>
+                        <span style="font-size:11px;color:var(--text-muted)"><i data-lucide="chevron-down" style="width:12px;height:12px"></i></span>
+                    </button>
+                    <div class="dropdown-menu" id="navUserDropdown">
+                        <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
+                            <div style="font-weight:700;font-size:14px;color:var(--text-primary)">Admin</div>
+                            <div style="font-size:12px;color:var(--text-muted)">Quản trị viên</div>
+                        </div>
+                        <a href="/Profile" class="dropdown-item"><i data-lucide="user" style="width:15px;height:15px"></i> Hồ sơ cá nhân</a>
+                        <a href="/DoiMatKhau" class="dropdown-item"><i data-lucide="lock" style="width:15px;height:15px"></i> Đổi mật khẩu</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="/DangXuat" class="dropdown-item danger"><i data-lucide="log-out" style="width:15px;height:15px"></i> Đăng xuất</a>
+                    </div>
+                </div>
+
+            </div>
+        </header>
+        <!-- /NAVBAR TOP -->
+
+
+        <!-- ── ALERT TempData ── -->
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert-auto-dismiss" style="
+                margin: 16px 28px 0;
+                padding: 12px 18px;
+                background: var(--success-light);
+                border-left: 4px solid var(--success);
+                border-radius: var(--border-radius-sm);
+                font-size: 14px;
+                font-weight: 500;
+                color: #065F46;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            ">
+                <i data-lucide="check-circle" style="width:16px;height:16px;flex-shrink:0"></i> @TempData["Success"]
+            </div>
+        }
+
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert-auto-dismiss" style="
+                margin: 16px 28px 0;
+                padding: 12px 18px;
+                background: var(--danger-light);
+                border-left: 4px solid var(--danger);
+                border-radius: var(--border-radius-sm);
+                font-size: 14px;
+                font-weight: 500;
+                color: #991B1B;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            ">
+                <i data-lucide="x-circle" style="width:16px;height:16px;flex-shrink:0"></i> @TempData["Error"]
+            </div>
+        }
+
+        @if (TempData["Warning"] != null)
+        {
+            <div class="alert-auto-dismiss" style="
+                margin: 16px 28px 0;
+                padding: 12px 18px;
+                background: var(--warning-light);
+                border-left: 4px solid var(--warning);
+                border-radius: var(--border-radius-sm);
+                font-size: 14px;
+                font-weight: 500;
+                color: #92400E;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            ">
+                <i data-lucide="alert-triangle" style="width:16px;height:16px;flex-shrink:0"></i> @TempData["Warning"]
+            </div>
+        }
+
+
+        <!-- ── PAGE BODY ── -->
+        <main class="page-body" id="pageBody" role="main">
+            @RenderBody()
+        </main>
+        <!-- /PAGE BODY -->
+
+    </div>
+    <!-- /MAIN CONTENT -->
+
+</div>
+<!-- /APP WRAPPER -->
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════
+     SCRIPTS (tách riêng JS)
+═══════════════════════════════════════════ -->
+<script src="~/js/site.js" asp-append-version="true" defer></script>
+
+@await RenderSectionAsync("Scripts", required: false)
+<!-- Khởi tạo Lucide Icons -->
+<script>lucide.createIcons();</script>
+
+</body>
+</html>

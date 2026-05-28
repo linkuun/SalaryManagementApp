@@ -1,0 +1,525 @@
+﻿@model SalaryManagementApp.Models.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Tổng quan";
+    ViewData["Breadcrumb"] = "Dashboard";
+
+    // Chuẩn bị data cho JS
+    var luongLabels  = string.Join(",", Model.LuongTheoThang.Select(x => $"\"{x.Thang}\""));
+    var luongValues  = string.Join(",", Model.LuongTheoThang.Select(x => x.SoTien / 1_000_000));
+    var phongLabels  = string.Join(",", Model.LuongTheoPhong.Select(x => $"\"{x.TenPhong}\""));
+    var phongValues  = string.Join(",", Model.LuongTheoPhong.Select(x => x.PhanTram));
+
+    string TrangThaiClass(string tt) => tt switch {
+        "Đang làm"  => "pill-active",
+        "Thử việc"  => "pill-probation",
+        _           => "pill-pending"
+    };
+
+    string AvatarGradient(int i) => (i % 4) switch {
+        0 => "linear-gradient(135deg,#6C63FF,#7C3AED)",
+        1 => "linear-gradient(135deg,#0D9488,#14B8A6)",
+        2 => "linear-gradient(135deg,#D97706,#F59E0B)",
+        _ => "linear-gradient(135deg,#E11D48,#F43F5E)"
+    };
+
+    string ApproveGradient(int i) => (i % 3) switch {
+        0 => "linear-gradient(135deg,#6C63FF,#4F46E5)",
+        1 => "linear-gradient(135deg,#0D9488,#0F766E)",
+        _ => "linear-gradient(135deg,#D97706,#B45309)"
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+
+<!-- ═══════════════════════════════════════════════════
+     WELCOME BANNER
+═══════════════════════════════════════════════════ -->
+<div style="
+    background: linear-gradient(135deg, #1E1B4B 0%, #312E81 40%, #0F766E 100%);
+    border-radius: var(--border-radius-lg);
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+" class="fade-in">
+
+    <!-- Glow decorations -->
+    <div style="position:absolute;top:-40px;right:80px;width:180px;height:180px;border-radius:50%;background:rgba(13,148,136,0.15);filter:blur(40px);pointer-events:none;"></div>
+    <div style="position:absolute;bottom:-40px;right:200px;width:140px;height:140px;border-radius:50%;background:rgba(108,99,255,0.2);filter:blur(30px);pointer-events:none;"></div>
+
+    <div style="position:relative;z-index:1;">
+        <p style="font-size:13px;color:rgba(196,181,253,0.8);font-weight:500;margin-bottom:4px;letter-spacing:0.5px;">
+            Xin chào, Admin 👋
+        </p>
+        <h1 style="font-size:22px;font-weight:700;color:#FFFFFF;margin-bottom:6px;letter-spacing:0.3px;">
+            Tổng quan hệ thống lương
+        </h1>
+        <p style="font-size:13px;color:rgba(165,243,252,0.75);font-weight:400;">
+            Tháng @DateTime.Now.Month, @DateTime.Now.Year &nbsp;·&nbsp; Cập nhật lần cuối: hôm nay
+        </p>
+    </div>
+
+    <div style="display:flex;gap:10px;position:relative;z-index:1;flex-wrap:wrap;">
+        <a href="/BangLuong" style="
+            display:inline-flex;align-items:center;gap:7px;
+            padding:10px 18px;border-radius:var(--border-radius-sm);
+            background:rgba(255,255,255,0.15);color:white;
+            font-size:13px;font-weight:600;text-decoration:none;
+            border:1px solid rgba(255,255,255,0.2);
+            backdrop-filter:blur(4px);
+            transition:var(--transition);
+        " onmouseover="this.style.background='rgba(255,255,255,0.25)'"
+           onmouseout="this.style.background='rgba(255,255,255,0.15)'">
+            <i data-lucide="wallet" style="width:16px;height:16px;"></i>
+            Bảng lương tháng @DateTime.Now.Month
+        </a>
+        <a href="/NhanVien" style="
+            display:inline-flex;align-items:center;gap:7px;
+            padding:10px 18px;border-radius:var(--border-radius-sm);
+            background:linear-gradient(135deg,#0D9488,#14B8A6);color:white;
+            font-size:13px;font-weight:600;text-decoration:none;
+            border:1px solid transparent;
+            transition:var(--transition);
+        " onmouseover="this.style.opacity='0.9'"
+           onmouseout="this.style.opacity='1'">
+            <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+            Thêm nhân viên
+        </a>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     STAT CARDS
+═══════════════════════════════════════════════════ -->
+<div class="stat-cards-grid">
+
+    <!-- Tổng nhân viên -->
+    <div class="stat-card-dash card-purple fade-in delay-1">
+        <div class="stat-card-top">
+            <div class="stat-card-icon">
+                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <span class="stat-card-trend trend-up">
+                <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                +@Model.NhanVienMoi
+            </span>
+        </div>
+        <div class="stat-card-value">@Model.TongNhanVien</div>
+        <div class="stat-card-label">Tổng nhân viên</div>
+        <div class="stat-card-sub">
+            <i data-lucide="trending-up" style="width:13px;height:13px;stroke:#10B981;fill:none;"></i>
+            <span style="color:#10B981;font-weight:600;">+@Model.NhanVienMoi người</span>&nbsp;tháng này
+        </div>
+    </div>
+
+    <!-- Tổng lương -->
+    <div class="stat-card-dash card-teal fade-in delay-2">
+        <div class="stat-card-top">
+            <div class="stat-card-icon">
+                <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            </div>
+            <span class="stat-card-trend trend-up">
+                <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                +@(Model.TangLuongPct)%
+            </span>
+        </div>
+        <div class="stat-card-value">
+            @if (Model.TongLuongThang > 0)
+            {
+                @((Model.TongLuongThang / 1_000_000_000m).ToString("0.##") + " tỷ ₫")
+            }
+            else
+            {
+                <span style="font-size:18px;color:var(--text-muted);">Chưa có</span>
+            }
+        </div>
+        <div class="stat-card-label">Tổng lương tháng @DateTime.Now.Month</div>
+        <div class="stat-card-sub">
+            <i data-lucide="clock" style="width:13px;height:13px;stroke:#0D9488;fill:none;"></i>
+            <span style="color:var(--text-muted);">Cập nhật sau khi duyệt bảng lương</span>
+        </div>
+    </div>
+
+    <!-- Ngày công TB -->
+    <div class="stat-card-dash card-gold fade-in delay-3">
+        <div class="stat-card-top">
+            <div class="stat-card-icon">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <span class="stat-card-trend @(Model.ChenhLechNgayCong >= 0 ? "trend-up" : "trend-down")">
+                @(Model.ChenhLechNgayCong >= 0 ? "▲" : "▼") @Math.Abs(Model.ChenhLechNgayCong)
+            </span>
+        </div>
+        <div class="stat-card-value">@Model.NgayCongTrungBinh</div>
+        <div class="stat-card-label">Ngày công trung bình</div>
+        <div class="stat-card-sub">
+            <i data-lucide="clock" style="width:13px;height:13px;stroke:#D97706;fill:none;"></i>
+            Chênh lệch &nbsp;<span style="color:@(Model.ChenhLechNgayCong >= 0 ? "#10B981" : "#EF4444");font-weight:600;">@Model.ChenhLechNgayCong ngày</span>
+        </div>
+    </div>
+
+    <!-- Chờ duyệt -->
+    <div class="stat-card-dash card-rose fade-in delay-4">
+        <div class="stat-card-top">
+            <div class="stat-card-icon">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </div>
+            <span class="stat-card-trend trend-warn">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Cần xử lý
+            </span>
+        </div>
+        <div class="stat-card-value">@Model.BangLuongChoDuyet</div>
+        <div class="stat-card-label">Bảng lương chờ duyệt</div>
+        <div class="stat-card-sub">
+            <i data-lucide="alert-circle" style="width:13px;height:13px;stroke:#F59E0B;fill:none;"></i>
+            &nbsp;<a href="/BangLuong" style="color:#6C63FF;font-weight:600;text-decoration:none;">Xem và duyệt ngay →</a>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     BIỂU ĐỒ
+═══════════════════════════════════════════════════ -->
+<div class="charts-grid">
+
+    <!-- Biểu đồ cột: lương theo tháng -->
+    <div class="chart-card fade-in">
+        <div class="chart-header">
+            <div class="chart-title">
+                <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                Lương theo tháng
+            </div>
+            <span class="chart-badge badge-teal">6 tháng gần nhất</span>
+        </div>
+        <p class="chart-subtitle">Tổng quỹ lương (triệu đồng)</p>
+        <div id="chartLuongThang" style="min-height:240px;"></div>
+    </div>
+
+    <!-- Biểu đồ donut: theo phòng ban -->
+    <div class="chart-card fade-in">
+        <div class="chart-header">
+            <div class="chart-title">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/></svg>
+                Theo phòng ban
+            </div>
+            <span class="chart-badge badge-purple">Tháng @DateTime.Now.Month/@DateTime.Now.Year</span>
+        </div>
+        <p class="chart-subtitle">Phân bố nhân viên</p>
+        <div class="donut-wrap">
+            <div id="chartPhongBan" style="min-height:180px;width:180px;flex-shrink:0;"></div>
+            <div class="donut-legend">
+                @{ var donutColors = new[] { "#6C63FF", "#0D9488", "#F59E0B", "#F43F5E" }; }
+                @for (int i = 0; i < Model.LuongTheoPhong.Count; i++)
+                {
+                    <div class="legend-item">
+                        <div class="legend-dot" style="background:@donutColors[i % donutColors.Length]"></div>
+                        <span>@Model.LuongTheoPhong[i].TenPhong</span>
+                        <span class="legend-pct">@Model.LuongTheoPhong[i].PhanTram%</span>
+                    </div>
+                }
+                <div style="margin-top:6px;padding-top:10px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted);">
+                    Tổng: <strong style="color:var(--text-primary)">@Model.TongNhanVien nhân viên</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     BOTTOM: BẢNG + DUYỆT LƯƠNG
+═══════════════════════════════════════════════════ -->
+<div class="bottom-grid">
+
+    <!-- Bảng nhân viên mới nhất -->
+    <div class="table-card fade-in">
+        <div class="table-card-header">
+            <div class="table-card-title">
+                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Nhân viên mới nhất
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <span class="chart-badge badge-teal">@Model.NhanVienMoiNhat.Count gần nhất</span>
+                <a href="/NhanVien" style="font-size:12px;color:var(--primary);text-decoration:none;font-weight:600;">
+                    Xem tất cả →
+                </a>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table class="dash-table">
+                <thead>
+                    <tr>
+                        <th style="width:36px;"></th>
+                        <th>Họ tên</th>
+                        <th>Phòng ban</th>
+                        <th>Chức vụ</th>
+                        <th>Lương cơ bản</th>
+                        <th>Ngày vào</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.NhanVienMoiNhat.Count; i++)
+                    {
+                        var nv = Model.NhanVienMoiNhat[i];
+                        <tr>
+                            <td>
+                                <div class="nv-avatar" style="background:@AvatarGradient(i)">
+                                    @nv.Avatar
+                                </div>
+                            </td>
+                            <td>
+                                <div class="nv-name">@nv.HoTen</div>
+                                <div class="nv-code">@nv.MaNV</div>
+                            </td>
+                            <td>
+                                <span style="font-size:13px;color:var(--text-secondary);font-weight:500;">@nv.PhongBan</span>
+                            </td>
+                            <td>
+                                <span style="font-size:13px;color:var(--text-primary);">@nv.ChucVu</span>
+                            </td>
+                            <td>
+                                <span class="salary-val">
+                                    @nv.LuongCoBan.ToString("N0") ₫
+                                </span>
+                            </td>
+                            <td>
+                                <span style="font-size:12px;color:var(--text-muted);">
+                                    @nv.NgayVao.ToString("dd/MM/yyyy")
+                                </span>
+                            </td>
+                            <td>
+                                <span class="status-pill @TrangThaiClass(nv.TrangThai)">
+                                    @nv.TrangThai
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Bảng lương chờ duyệt -->
+    <div class="approve-card fade-in">
+        <div class="table-card-header">
+            <div class="table-card-title">
+                <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                Chờ duyệt lương
+            </div>
+            <span class="chart-badge" style="background:rgba(225,29,72,0.1);color:#E11D48;">
+                @Model.BangLuongChoDuyet phiếu
+            </span>
+        </div>
+        <div class="approve-list">
+            @for (int i = 0; i < Model.BangLuongCanDuyet.Count; i++)
+            {
+                var bl = Model.BangLuongCanDuyet[i];
+                var initials = string.Join("", bl.HoTen.Split(' ').TakeLast(2).Select(w => w[0].ToString().ToUpper()));
+                <div class="approve-item">
+                    <div class="approve-avatar" style="background:@ApproveGradient(i)">
+                        @initials
+                    </div>
+                    <div class="approve-info">
+                        <div class="approve-name">@bl.HoTen</div>
+                        <div class="approve-dept">@bl.PhongBan</div>
+                    </div>
+                    <div class="approve-right">
+                        <div class="approve-amount">@bl.ThucLinh.ToString("N0") ₫</div>
+                        <div class="approve-month">@bl.Thang</div>
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="approve-footer">
+            <a href="/BangLuong" style="
+                display:flex;align-items:center;justify-content:center;gap:7px;
+                padding:9px;border-radius:var(--border-radius-sm);
+                background:linear-gradient(135deg,#6C63FF,#4F46E5);
+                color:white;font-size:13px;font-weight:600;text-decoration:none;
+                transition:var(--transition);
+            " onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">
+                <i data-lucide="check-circle" style="width:15px;height:15px;"></i>
+                Duyệt tất cả bảng lương
+            </a>
+        </div>
+    </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCRIPTS — ApexCharts
+═══════════════════════════════════════════════════ -->
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
+<script>
+(function () {
+    const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+
+    const fontFamily = "'Josefin Sans', sans-serif";
+    const textColor  = () => isDark() ? '#A5B4FC' : '#6B7280';
+    const gridColor  = () => isDark() ? '#2D2B50' : '#E5E3FF';
+    const bgCard     = () => isDark() ? '#1A1830' : '#FFFFFF';
+
+    // ── Biểu đồ CỘT: Lương theo tháng ──────────────────────
+    const luongData   = [@luongValues];
+    const luongLabels = [@luongLabels];
+
+    const chartCol = new ApexCharts(document.getElementById('chartLuongThang'), {
+        series: [{ name: 'Quỹ lương (triệu)', data: luongData }],
+        chart: {
+            type: 'bar',
+            height: 240,
+            toolbar: { show: false },
+            animations: { enabled: true, easing: 'easeinout', speed: 600 },
+            background: 'transparent',
+            fontFamily,
+        },
+        plotOptions: {
+            bar: {
+                borderRadius: 8,
+                columnWidth: '52%',
+                distributed: true,
+            }
+        },
+        colors: [
+            '#534AB7', '#534AB7', '#534AB7',
+            '#0D9488', '#0D9488', '#F59E0B'
+        ],
+        fill: {
+            type: 'gradient',
+            gradient: {
+                shade: 'light',
+                type: 'vertical',
+                shadeIntensity: 0.3,
+                gradientToColors: ['#7C3AED','#7C3AED','#7C3AED','#14B8A6','#14B8A6','#FCD34D'],
+                stops: [0, 100]
+            }
+        },
+        dataLabels: { enabled: false },
+        legend: { show: false },
+        xaxis: {
+            categories: luongLabels,
+            labels: {
+                style: { colors: textColor(), fontSize: '12px', fontFamily, fontWeight: 600 }
+            },
+            axisBorder: { show: false },
+            axisTicks: { show: false },
+        },
+        yaxis: {
+            labels: {
+                formatter: v => v.toLocaleString('vi-VN') + ' tr',
+                style: { colors: textColor(), fontSize: '11px', fontFamily }
+            }
+        },
+        grid: {
+            borderColor: gridColor(),
+            strokeDashArray: 4,
+            yaxis: { lines: { show: true } },
+            xaxis: { lines: { show: false } },
+        },
+        tooltip: {
+            theme: isDark() ? 'dark' : 'light',
+            y: { formatter: v => v.toLocaleString('vi-VN') + ' triệu ₫' },
+            style: { fontFamily }
+        },
+    });
+    chartCol.render();
+
+    // ── Biểu đồ DONUT: Phòng ban ────────────────────────────
+    const phongData   = [@phongValues];
+    const phongLabels = [@phongLabels];
+
+    const chartDonut = new ApexCharts(document.getElementById('chartPhongBan'), {
+        series: phongData,
+        labels: phongLabels,
+        chart: {
+            type: 'donut',
+            height: 180,
+            toolbar: { show: false },
+            animations: { enabled: true, easing: 'easeinout', speed: 600 },
+            background: 'transparent',
+            fontFamily,
+        },
+        colors: ['#6C63FF', '#0D9488', '#F59E0B', '#F43F5E'],
+        fill: {
+            type: 'gradient',
+            gradient: {
+                shade: 'dark',
+                type: 'horizontal',
+                shadeIntensity: 0.3,
+                gradientToColors: ['#7C3AED', '#14B8A6', '#FCD34D', '#FB7185'],
+                stops: [0, 100]
+            }
+        },
+        plotOptions: {
+            pie: {
+                donut: {
+                    size: '68%',
+                    labels: {
+                        show: true,
+                        total: {
+                            show: true,
+                            label: 'Tổng NV',
+                            fontSize: '11px',
+                            fontFamily,
+                            fontWeight: 600,
+                            color: textColor(),
+                            formatter: () => '@Model.TongNhanVien'
+                        },
+                        value: {
+                            fontSize: '16px',
+                            fontFamily,
+                            fontWeight: 700,
+                            color: isDark() ? '#EDE9FE' : '#1E1B4B',
+                            formatter: v => v + '%'
+                        }
+                    }
+                }
+            }
+        },
+        dataLabels: { enabled: false },
+        legend: { show: false },
+        stroke: { width: 2, colors: [bgCard()] },
+        tooltip: {
+            theme: isDark() ? 'dark' : 'light',
+            y: { formatter: v => v + '%' },
+            style: { fontFamily }
+        },
+    });
+    chartDonut.render();
+
+    // ── Cập nhật chart khi đổi theme ────────────────────────
+    // Cập nhật chart khi đổi theme - dùng MutationObserver thay vì click
+    new MutationObserver(() => {
+        setTimeout(() => {
+            const tc = textColor(), gc = gridColor(), bg = bgCard();
+            chartCol.updateOptions({
+                xaxis: { labels: { style: { colors: tc } } },
+                yaxis: { labels: { style: { colors: tc } } },
+                grid:  { borderColor: gc },
+                tooltip: { theme: isDark() ? 'dark' : 'light' },
+            });
+            chartDonut.updateOptions({
+                stroke: { colors: [bg] },
+                tooltip: { theme: isDark() ? 'dark' : 'light' },
+                plotOptions: {
+                    pie: { donut: { labels: {
+                        total: { color: tc },
+                        value: { color: isDark() ? '#EDE9FE' : '#1E1B4B' }
+                    }}}
+                }
+            });
+        }, 300);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+}

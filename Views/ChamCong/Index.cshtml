@@ -1,0 +1,362 @@
+@model SalaryManagementApp.Models.ViewModels.ChamCongIndexViewModel
+@using SalaryManagementApp.Models
+@{
+    ViewData["Title"] = "Chấm Công";
+
+    // Tên thứ viết tắt
+    string TenThu(DayOfWeek t) => t switch {
+        DayOfWeek.Monday    => "T2",
+        DayOfWeek.Tuesday   => "T3",
+        DayOfWeek.Wednesday => "T4",
+        DayOfWeek.Thursday  => "T5",
+        DayOfWeek.Friday    => "T6",
+        DayOfWeek.Saturday  => "T7",
+        _                   => "CN"
+    };
+
+    // CSS class cho từng loại ngày
+    string CellClass(LoaiNgay? l) => l switch {
+        LoaiNgay.NgayLam   => "cc-cell cc-lam",
+        LoaiNgay.NgayPhep  => "cc-cell cc-phep",
+        LoaiNgay.NgayNghi  => "cc-cell cc-khongluong",
+        LoaiNgay.LeTet     => "cc-cell cc-vang",
+        _                  => "cc-cell cc-empty"
+    };
+
+    string CellText(LoaiNgay? l) => l switch {
+        LoaiNgay.NgayLam   => "✓",
+        LoaiNgay.NgayPhep  => "P",
+        LoaiNgay.NgayNghi  => "K",
+        LoaiNgay.LeTet     => "V",
+        _                  => ""
+    };
+
+    string AvatarGrad(int i) => (i % 5) switch {
+        0 => "linear-gradient(135deg,#6C63FF,#7C3AED)",
+        1 => "linear-gradient(135deg,#0D9488,#14B8A6)",
+        2 => "linear-gradient(135deg,#D97706,#F59E0B)",
+        3 => "linear-gradient(135deg,#E11D48,#F43F5E)",
+        _ => "linear-gradient(135deg,#4F46E5,#6C63FF)"
+    };
+
+    var prevThang = Model.Thang == 1 ? 12 : Model.Thang - 1;
+    var prevNam   = Model.Thang == 1 ? Model.Nam - 1 : Model.Nam;
+    var nextThang = Model.Thang == 12 ? 1 : Model.Thang + 1;
+    var nextNam   = Model.Thang == 12 ? Model.Nam + 1 : Model.Nam;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/chamcong.css" asp-append-version="true" />
+}
+
+<!-- ── STAT ROW ───────────────────────────────────────────── -->
+<div class="cc-stat-row fade-in">
+    <div class="cc-stat-card" style="border-top:3px solid #6C63FF;">
+        <div class="cc-stat-icon" style="background:rgba(108,99,255,0.12);">
+            <i data-lucide="users" style="width:20px;height:20px;stroke:#6C63FF;fill:none;"></i>
+        </div>
+        <div>
+            <div class="cc-stat-val">@Model.Rows.Count</div>
+            <div class="cc-stat-lbl">Nhân viên cần CC</div>
+        </div>
+    </div>
+    <div class="cc-stat-card" style="border-top:3px solid #0D9488;">
+        <div class="cc-stat-icon" style="background:rgba(13,148,136,0.12);">
+            <i data-lucide="calendar-check" style="width:20px;height:20px;stroke:#0D9488;fill:none;"></i>
+        </div>
+        <div>
+            <div class="cc-stat-val">@Model.TBNgayCong</div>
+            <div class="cc-stat-lbl">TB ngày công</div>
+        </div>
+    </div>
+    <div class="cc-stat-card" style="border-top:3px solid #F59E0B;">
+        <div class="cc-stat-icon" style="background:rgba(245,158,11,0.12);">
+            <i data-lucide="umbrella" style="width:20px;height:20px;stroke:#F59E0B;fill:none;"></i>
+        </div>
+        <div>
+            <div class="cc-stat-val">@Model.TongNgayPhep</div>
+            <div class="cc-stat-lbl">Tổng ngày phép</div>
+        </div>
+    </div>
+    <div class="cc-stat-card" style="border-top:3px solid #E11D48;">
+        <div class="cc-stat-icon" style="background:rgba(225,29,72,0.12);">
+            <i data-lucide="alert-circle" style="width:20px;height:20px;stroke:#E11D48;fill:none;"></i>
+        </div>
+        <div>
+            <div class="cc-stat-val">@Model.TongVang</div>
+            <div class="cc-stat-lbl">Tổng ngày vắng</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── TOOLBAR ───────────────────────────────────────────── -->
+<div class="card fade-in" style="margin-bottom:18px;">
+    <div class="card-body" style="padding:14px 20px;">
+        <form method="get" asp-action="Index" id="filterForm">
+            <div class="cc-toolbar">
+
+                <!-- Điều hướng tháng -->
+                <div class="cc-month-nav">
+                    <a asp-action="Index"
+                       asp-route-thang="@prevThang"
+                       asp-route-nam="@prevNam"
+                       asp-route-phongBanId="@Model.PhongBanId"
+                       class="cc-month-btn">
+                        <i data-lucide="chevron-left" style="width:16px;height:16px;"></i>
+                    </a>
+                    <div class="cc-month-display">
+                        <span class="cc-month-text">@Model.TenThang</span>
+                        <span class="cc-month-sub">@Model.NgayChuanThang ngày chuẩn</span>
+                    </div>
+                    <a asp-action="Index"
+                       asp-route-thang="@nextThang"
+                       asp-route-nam="@nextNam"
+                       asp-route-phongBanId="@Model.PhongBanId"
+                       class="cc-month-btn">
+                        <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+                    </a>
+                </div>
+
+                <!-- Chọn tháng/năm thủ công -->
+                <input type="number" name="thang" value="@Model.Thang"
+                       min="1" max="12" class="cc-input-sm" style="width:70px;"
+                       placeholder="Tháng" />
+                <input type="number" name="nam" value="@Model.Nam"
+                       min="2020" max="2030" class="cc-input-sm" style="width:90px;"
+                       placeholder="Năm" />
+
+                <!-- Lọc phòng ban -->
+                <select name="phongBanId" class="nv-select"
+                        onchange="document.getElementById('filterForm').submit()">
+                    <option value="">Tất cả phòng ban</option>
+                    @foreach (var pb in Model.PhongBans)
+                    {
+                        <option value="@pb.PhongBanId"
+                                selected="@(Model.PhongBanId == pb.PhongBanId)">
+                            @pb.TenPhongBan
+                        </option>
+                    }
+                </select>
+
+                <button type="submit" class="btn btn-outline">
+                    <i data-lucide="filter" style="width:15px;height:15px;"></i>
+                    Lọc
+                </button>
+
+                <div style="flex:1;"></div>
+
+                <!-- Legend -->
+                <div class="cc-legend">
+                    <span class="cc-legend-item"><span class="cc-dot cc-lam"></span> Đi làm</span>
+                    <span class="cc-legend-item"><span class="cc-dot cc-phep"></span> Nghỉ phép</span>
+                    <span class="cc-legend-item"><span class="cc-dot cc-khongluong"></span> Không lương</span>
+                    <span class="cc-legend-item"><span class="cc-dot cc-vang"></span> Vắng</span>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── BẢNG CHẤM CÔNG ────────────────────────────────────── -->
+@if (!Model.Rows.Any())
+{
+    <div class="card fade-in">
+        <div class="empty-state">
+            <i data-lucide="calendar-x" style="width:56px;height:56px;stroke:var(--border-strong);fill:none;opacity:0.5;"></i>
+            <div class="empty-state-title" style="margin-top:16px;">Không có nhân viên nào</div>
+            <p class="empty-state-text">Thêm nhân viên trước khi chấm công.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card fade-in" style="overflow:hidden;">
+        <div class="card-header">
+            <div class="card-title">
+                <i data-lucide="table" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                Bảng chấm công @Model.TenThang
+                <span style="font-size:12px;font-weight:500;color:var(--text-muted);">
+                    (@Model.Rows.Count nhân viên)
+                </span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+                <span style="font-size:12px;color:var(--text-muted);">
+                    Click ô để đổi trạng thái
+                </span>
+                <div id="saveIndicator" style="display:none;align-items:center;gap:5px;font-size:12px;color:var(--success);font-weight:600;">
+                    <i data-lucide="check-circle" style="width:13px;height:13px;"></i>
+                    Đã lưu
+                </div>
+            </div>
+        </div>
+
+        <div class="cc-table-wrap">
+            <table class="cc-table">
+                <thead>
+                    <tr>
+                        <!-- Cột thông tin NV -->
+                        <th class="cc-th-nv">Nhân viên</th>
+                        <!-- Cột từng ngày -->
+                        @foreach (var (ngay, thu) in Model.NgaysTrongThang)
+                        {
+                            var isSat = thu == DayOfWeek.Saturday;
+                            var isToday = ngay == DateTime.Now.Day
+                                       && Model.Thang == DateTime.Now.Month
+                                       && Model.Nam == DateTime.Now.Year;
+                            <th class="cc-th-day @(isSat ? "cc-th-sat" : "") @(isToday ? "cc-th-today" : "")">
+                                <div>@TenThu(thu)</div>
+                                <div class="cc-th-num">@ngay</div>
+                            </th>
+                        }
+                        <!-- Cột tổng -->
+                        <th class="cc-th-sum">Công</th>
+                        <th class="cc-th-sum">Phép</th>
+                        <th class="cc-th-sum">KL</th>
+                        <th class="cc-th-sum">Vắng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int rowIdx = 0; rowIdx < Model.Rows.Count; rowIdx++)
+                    {
+                        var row = Model.Rows[rowIdx];
+                        <tr class="cc-row" data-nv-id="@row.NhanVienId">
+                            <!-- Thông tin NV -->
+                            <td class="cc-td-nv">
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <div style="width:30px;height:30px;border-radius:50%;background:@AvatarGrad(rowIdx);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:white;flex-shrink:0;">
+                                        @row.Initials
+                                    </div>
+                                    <div>
+                                        <div style="font-size:13px;font-weight:700;color:var(--text-primary);white-space:nowrap;">@row.HoTen</div>
+                                        <div style="font-size:11px;color:var(--text-muted);">@row.MaNV · @row.PhongBan</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <!-- Ô chấm công từng ngày -->
+                            @foreach (var (ngay, thu) in Model.NgaysTrongThang)
+                            {
+                                var loai = row.ChamCongTheoNgay.TryGetValue(ngay, out var l) ? (LoaiNgay?)l : null;
+                                var isSat = thu == DayOfWeek.Saturday;
+                                var isToday = ngay == DateTime.Now.Day
+                                           && Model.Thang == DateTime.Now.Month
+                                           && Model.Nam == DateTime.Now.Year;
+                                <td class="@(isSat ? "cc-td-sat" : "") @(isToday ? "cc-td-today" : "")">
+                                    <div class="@CellClass(loai)"
+                                         data-nv-id="@row.NhanVienId"
+                                         data-ngay="@ngay"
+                                         data-thang="@Model.Thang"
+                                         data-nam="@Model.Nam"
+                                         data-loai="@(loai?.ToString() ?? "none")"
+                                         title="@row.HoTen — Ngày @ngay">
+                                        @CellText(loai)
+                                    </div>
+                                </td>
+                            }
+                            <!-- Tổng -->
+                            <td class="cc-td-sum">
+                                <span class="cc-sum-val" style="color:var(--primary);" id="sum_cong_@row.NhanVienId">@row.NgayCong</span>
+                            </td>
+                            <td class="cc-td-sum">
+                                <span class="cc-sum-val" style="color:#F59E0B;" id="sum_phep_@row.NhanVienId">@row.NgayPhep</span>
+                            </td>
+                            <td class="cc-td-sum">
+                                <span class="cc-sum-val" style="color:var(--text-muted);" id="sum_kl_@row.NhanVienId">@row.NgayKhongLuong</span>
+                            </td>
+                            <td class="cc-td-sum">
+                                <span class="cc-sum-val" style="color:var(--danger);" id="sum_vang_@row.NhanVienId">@row.NgayVang</span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    // Thứ tự vòng xoay khi click
+    const cycle = ['NgayLam', 'NgayPhep', 'NgayNghi', 'LeTet', 'none'];
+    const labels = {
+        'NgayLam':  '✓',
+        'NgayPhep': 'P',
+        'NgayNghi': 'K',
+        'LeTet':    'V',
+        'none':     '',
+    };
+    const classes = {
+        'NgayLam':  'cc-cell cc-lam',
+        'NgayPhep': 'cc-cell cc-phep',
+        'NgayNghi': 'cc-cell cc-khongluong',
+        'LeTet':    'cc-cell cc-vang',
+        'none':     'cc-cell cc-empty',
+    };
+
+    let saveTimer;
+    const indicator = document.getElementById('saveIndicator');
+
+    function showSaved() {
+        if (!indicator) return;
+        indicator.style.display = 'flex';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(() => indicator.style.display = 'none', 2000);
+    }
+
+    // Cập nhật tổng cuối hàng
+    function updateSums(nvId) {
+        const cells = document.querySelectorAll(`.cc-cell[data-nv-id="${nvId}"]`);
+        let cong = 0, phep = 0, kl = 0, vang = 0;
+        cells.forEach(c => {
+            const l = c.dataset.loai;
+            if (l === 'NgayLam')  cong++;
+            if (l === 'NgayPhep') phep++;
+            if (l === 'NgayNghi') kl++;
+            if (l === 'LeTet')    vang++;
+        });
+        const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        set(`sum_cong_${nvId}`,  cong);
+        set(`sum_phep_${nvId}`,  phep);
+        set(`sum_kl_${nvId}`,    kl);
+        set(`sum_vang_${nvId}`,  vang);
+    }
+
+    // Click vào ô chấm công
+    document.querySelectorAll('.cc-cell').forEach(cell => {
+        cell.addEventListener('click', async function () {
+            const nvId  = this.dataset.nvId;
+            const ngay  = this.dataset.ngay;
+            const thang = this.dataset.thang;
+            const nam   = this.dataset.nam;
+            const cur   = this.dataset.loai || 'none';
+
+            // Xoay vòng trạng thái
+            const idx  = cycle.indexOf(cur);
+            const next = cycle[(idx + 1) % cycle.length];
+
+            // Cập nhật UI ngay lập tức
+            this.className   = classes[next];
+            this.textContent = labels[next];
+            this.dataset.loai = next;
+            updateSums(nvId);
+
+            // Lưu AJAX
+            try {
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                const res = await fetch('/ChamCong/LuuNhanh', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': token || '',
+                    },
+                    body: new URLSearchParams({ nhanVienId: nvId, ngay, thang, nam, loai: next }),
+                });
+                if (res.ok) showSaved();
+            } catch (e) {
+                console.error('Lỗi lưu chấm công:', e);
+            }
+        });
+    });
+})();
+</script>
+}

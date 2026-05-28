@@ -1,0 +1,214 @@
+@model SalaryManagementApp.Models.ViewModels.PhongBanIndexViewModel
+@{
+    ViewData["Title"] = "Phòng Ban";
+
+    // Gradient cho từng card phòng ban
+    string CardGrad(int i) => (i % 6) switch {
+        0 => "linear-gradient(135deg,#6C63FF,#7C3AED)",
+        1 => "linear-gradient(135deg,#0D9488,#14B8A6)",
+        2 => "linear-gradient(135deg,#D97706,#F59E0B)",
+        3 => "linear-gradient(135deg,#E11D48,#F43F5E)",
+        4 => "linear-gradient(135deg,#4F46E5,#6C63FF)",
+        _ => "linear-gradient(135deg,#0891B2,#06B6D4)"
+    };
+
+    string IconBg(int i) => (i % 6) switch {
+        0 => "rgba(108,99,255,0.15)",
+        1 => "rgba(13,148,136,0.15)",
+        2 => "rgba(217,119,6,0.15)",
+        3 => "rgba(225,29,72,0.15)",
+        4 => "rgba(79,70,229,0.15)",
+        _ => "rgba(8,145,178,0.15)"
+    };
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/phongban.css" asp-append-version="true" />
+}
+
+<!-- ── STAT ROW ───────────────────────────────────────────── -->
+<div class="pb-stat-row fade-in">
+    <div class="pb-stat-card">
+        <div class="pb-stat-icon" style="background:rgba(108,99,255,0.12);">
+            <i data-lucide="building-2" style="width:22px;height:22px;stroke:#6C63FF;fill:none;"></i>
+        </div>
+        <div>
+            <div class="pb-stat-val">@Model.TongPhongBan</div>
+            <div class="pb-stat-lbl">Tổng phòng ban</div>
+        </div>
+    </div>
+    <div class="pb-stat-card">
+        <div class="pb-stat-icon" style="background:rgba(13,148,136,0.12);">
+            <i data-lucide="users" style="width:22px;height:22px;stroke:#0D9488;fill:none;"></i>
+        </div>
+        <div>
+            <div class="pb-stat-val">@Model.TongNhanVien</div>
+            <div class="pb-stat-lbl">Tổng nhân viên</div>
+        </div>
+    </div>
+    <div class="pb-stat-card">
+        <div class="pb-stat-icon" style="background:rgba(217,119,6,0.12);">
+            <i data-lucide="crown" style="width:22px;height:22px;stroke:#D97706;fill:none;"></i>
+        </div>
+        <div>
+            <div class="pb-stat-val" style="font-size:16px;">@Model.PhongDongNhat</div>
+            <div class="pb-stat-lbl">Phòng đông nhất</div>
+        </div>
+    </div>
+    <div class="pb-stat-card">
+        <div class="pb-stat-icon" style="background:rgba(225,29,72,0.12);">
+            <i data-lucide="calendar-plus" style="width:22px;height:22px;stroke:#E11D48;fill:none;"></i>
+        </div>
+        <div>
+            <div class="pb-stat-val" style="font-size:16px;">@Model.PhongMoiNhat</div>
+            <div class="pb-stat-lbl">Thành lập gần nhất</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── TOOLBAR ───────────────────────────────────────────── -->
+<div class="card fade-in" style="margin-bottom:18px;">
+    <div class="card-body" style="padding:16px 20px;">
+        <form method="get" asp-action="Index" id="searchForm">
+            <div class="pb-toolbar">
+                <div class="nv-search-wrap" style="flex:1;min-width:200px;max-width:400px;">
+                    <i data-lucide="search" class="nv-search-icon"></i>
+                    <input type="text" name="search" value="@Model.Search"
+                           class="nv-search-input" id="searchInput"
+                           placeholder="Tìm tên hoặc mô tả phòng ban..." />
+                           <button type="submit" class="nv-search-btn" title="Tìm kiếm">
+                                <i data-lucide="search" style="width:15px;height:15px;"></i>
+                            </button>
+                    @if (!string.IsNullOrEmpty(Model.Search))
+                    {
+                        <a href="@Url.Action("Index")" class="nv-search-clear">
+                            <i data-lucide="x" style="width:14px;height:14px;"></i>
+                        </a>
+                    }
+                </div>
+                <div style="flex:1;"></div>
+                <a asp-action="Create" class="btn btn-primary">
+                    <i data-lucide="plus" style="width:16px;height:16px;"></i>
+                    Thêm phòng ban
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── DANH SÁCH DẠNG CARD ───────────────────────────────── -->
+@if (!Model.PhongBans.Any())
+{
+    <div class="card fade-in">
+        <div class="empty-state">
+            <i data-lucide="building-2" style="width:56px;height:56px;stroke:var(--border-strong);fill:none;opacity:0.5;"></i>
+            <div class="empty-state-title" style="margin-top:16px;">Chưa có phòng ban nào</div>
+            <p class="empty-state-text">Bắt đầu bằng cách thêm phòng ban đầu tiên.</p>
+            <a asp-action="Create" class="btn btn-primary" style="margin-top:16px;">
+                <i data-lucide="plus" style="width:16px;height:16px;"></i>
+                Thêm phòng ban
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="pb-cards-grid fade-in">
+        @for (int i = 0; i < Model.PhongBans.Count; i++)
+        {
+            var pb = Model.PhongBans[i];
+            var soNV = pb.NhanViens.Count;
+            var soNVActive = pb.NhanViens.Count(x => x.TrangThai);
+            var pct = Model.TongNhanVien > 0
+                ? (int)Math.Round((double)soNV / Model.TongNhanVien * 100)
+                : 0;
+
+            <div class="pb-card">
+                <!-- Top bar màu -->
+                <div class="pb-card-bar" style="background:@CardGrad(i)"></div>
+
+                <div class="pb-card-body">
+                    <!-- Header -->
+                    <div class="pb-card-header">
+                        <div class="pb-card-icon" style="background:@IconBg(i);">
+                            <i data-lucide="building" style="width:22px;height:22px;fill:none;stroke-width:1.75;"
+                               style="stroke:currentColor"></i>
+                        </div>
+                        <div class="pb-card-actions">
+                            <a asp-action="Edit" asp-route-id="@pb.PhongBanId"
+                               class="nv-action-btn" data-tooltip="Chỉnh sửa"
+                               style="color:var(--primary);">
+                                <i data-lucide="pencil" style="width:15px;height:15px;"></i>
+                            </a>
+                            <button type="button"
+                                    class="nv-action-btn"
+                                    style="color:var(--danger);border:none;background:none;cursor:pointer;padding:6px;"
+                                    data-confirm-delete="@pb.TenPhongBan"
+                                    data-form-id="deleteForm_@pb.PhongBanId">
+                                <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
+                            </button>
+                            <form id="deleteForm_@pb.PhongBanId"
+                                  asp-action="Delete" asp-route-id="@pb.PhongBanId"
+                                  method="post" style="display:none;">
+                                @Html.AntiForgeryToken()
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Tên & mô tả -->
+                    <div class="pb-card-name">@pb.TenPhongBan</div>
+                    <div class="pb-card-desc">@(pb.MoTa ?? "Chưa có mô tả")</div>
+
+                    <!-- Thống kê nhân viên -->
+                    <div class="pb-card-stats">
+                        <div class="pb-card-stat">
+                            <span class="pb-card-stat-val" style="background:@CardGrad(i);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                                @soNV
+                            </span>
+                            <span class="pb-card-stat-lbl">Nhân viên</span>
+                        </div>
+                        <div class="pb-divider-v"></div>
+                        <div class="pb-card-stat">
+                            <span class="pb-card-stat-val" style="color:var(--success);">@soNVActive</span>
+                            <span class="pb-card-stat-lbl">Đang làm</span>
+                        </div>
+                        <div class="pb-divider-v"></div>
+                        <div class="pb-card-stat">
+                            <span class="pb-card-stat-val" style="color:var(--text-muted);">@pct%</span>
+                            <span class="pb-card-stat-lbl">Tỷ lệ</span>
+                        </div>
+                    </div>
+
+                    <!-- Progress bar -->
+                    <div class="pb-progress-wrap">
+                        <div class="pb-progress-bar" style="background:@CardGrad(i);width:@pct%;"></div>
+                    </div>
+
+                    <!-- Footer -->
+                    <div class="pb-card-footer">
+                        <span style="font-size:12px;color:var(--text-muted);">
+                            <i data-lucide="calendar" style="width:12px;height:12px;display:inline;vertical-align:middle;margin-right:3px;"></i>
+                            Thành lập: @pb.NgayThanhLap.ToString("dd/MM/yyyy")
+                        </span>
+                        <a asp-controller="NhanVien" asp-action="Index"
+                           asp-route-phongBanId="@pb.PhongBanId"
+                           style="font-size:12px;color:var(--primary);font-weight:600;text-decoration:none;">
+                            Xem NV →
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@section Scripts {
+<script>
+    document.getElementById('searchInput')?.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('searchForm').submit();
+    }
+    });
+</script>
+}

@@ -1,0 +1,293 @@
+@model SalaryManagementApp.Models.ViewModels.NhanVienFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Chỉnh sửa nhân viên" : "Thêm nhân viên mới";
+    var action = Model.IsEdit ? "Edit" : "Create";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/nhanvien.css" asp-append-version="true" />
+}
+
+<!-- HEADER -->
+<div class="page-header fade-in">
+    <div class="page-header-left">
+        <h1>@ViewData["Title"]</h1>
+        <p>@(Model.IsEdit ? $"Cập nhật thông tin cho {Model.HoTen}" : "Điền đầy đủ thông tin để tạo hồ sơ nhân viên mới")</p>
+    </div>
+    <div class="page-header-right">
+        <a asp-action="Index" class="btn btn-outline">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+            Quay lại
+        </a>
+    </div>
+</div>
+
+<form asp-action="@action" method="post" id="nhanVienForm">
+    @Html.AntiForgeryToken()
+    @if (Model.IsEdit)
+    {
+        <input type="hidden" asp-for="NhanVienId" />
+    }
+
+    <div class="nv-form-grid fade-in">
+
+        <!-- CỘT TRÁI -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+
+            <!-- Thông tin cơ bản -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="user" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                        Thông tin cơ bản
+                    </div>
+                </div>
+                <div class="card-body">
+
+                    <div class="nv-form-row">
+                        <div class="form-group">
+                            <label asp-for="HoTen" class="form-label">
+                                Họ và tên <span class="required-star">*</span>
+                            </label>
+                            <input asp-for="HoTen" class="form-control"
+                                   placeholder="VD: Nguyễn Văn An" />
+                            <span asp-validation-for="HoTen" class="field-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label asp-for="MaNhanVien" class="form-label">
+                                Mã nhân viên <span class="required-star">*</span>
+                            </label>
+                            <input asp-for="MaNhanVien" class="form-control"
+                                   placeholder="VD: NV0001"
+                                   style="font-weight:700;letter-spacing:1px;text-transform:uppercase;" />
+                            <span asp-validation-for="MaNhanVien" class="field-error"></span>
+                        </div>
+                    </div>
+
+                    <div class="nv-form-row">
+                        <div class="form-group">
+                            <label asp-for="NgaySinh" class="form-label">Ngày sinh</label>
+                            <input asp-for="NgaySinh" type="date" class="form-control" />
+                            <span asp-validation-for="NgaySinh" class="field-error"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Giới tính</label>
+                            <div class="nv-gender-group">
+                                <label class="nv-gender-option @(Model.GioiTinh ? "selected" : "")">
+                                    <input type="radio" asp-for="GioiTinh" value="True" />
+                                    <i data-lucide="male" style="width:16px;height:16px;"></i>
+                                    Nam
+                                </label>
+
+                                <label class="nv-gender-option @(!Model.GioiTinh ? "selected" : "")">
+                                    <input type="radio" asp-for="GioiTinh" value="False" />
+                                    <i data-lucide="female" style="width:16px;height:16px;"></i>
+                                    Nữ
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="DiaChi" class="form-label">Địa chỉ</label>
+                        <input asp-for="DiaChi" class="form-control"
+                               placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố" />
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Liên hệ -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="phone" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                        Thông tin liên hệ
+                    </div>
+                </div>
+                <div class="card-body">
+
+                    <div class="form-group">
+                        <label asp-for="Email" class="form-label">
+                            Email <span class="required-star">*</span>
+                        </label>
+                        <div style="position:relative;">
+                            <i data-lucide="mail" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-muted);fill:none;pointer-events:none;"></i>
+                            <input asp-for="Email" type="email" class="form-control"
+                                   style="padding-left:38px;"
+                                   placeholder="example@company.com" />
+                        </div>
+                        <span asp-validation-for="Email" class="field-error"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="SoDienThoai" class="form-label">Số điện thoại</label>
+                        <div style="position:relative;">
+                            <i data-lucide="smartphone" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-muted);fill:none;pointer-events:none;"></i>
+                            <input asp-for="SoDienThoai" type="tel" class="form-control"
+                                   style="padding-left:38px;"
+                                   placeholder="0901 234 567" />
+                        </div>
+                        <span asp-validation-for="SoDienThoai" class="field-error"></span>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- CỘT PHẢI -->
+        <div style="display:flex;flex-direction:column;gap:18px;">
+
+            <!-- Công việc -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="briefcase" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                        Thông tin công việc
+                    </div>
+                </div>
+                <div class="card-body">
+
+                    <div class="form-group">
+                        <label asp-for="PhongBanId" class="form-label">
+                            Phòng ban <span class="required-star">*</span>
+                        </label>
+                        <select asp-for="PhongBanId" asp-items="ViewBag.PhongBans"
+                                class="form-control">
+                            <option value="">-- Chọn phòng ban --</option>
+                        </select>
+                        <span asp-validation-for="PhongBanId" class="field-error"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="ChucVu" class="form-label">
+                            Chức vụ <span class="required-star">*</span>
+                        </label>
+                        <input asp-for="ChucVu" class="form-control"
+                               placeholder="VD: Senior Developer, Kế toán viên..." />
+                        <span asp-validation-for="ChucVu" class="field-error"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="NgayVaoLam" class="form-label">
+                            Ngày vào làm <span class="required-star">*</span>
+                        </label>
+                        <input asp-for="NgayVaoLam" type="date" class="form-control" />
+                        <span asp-validation-for="NgayVaoLam" class="field-error"></span>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Lương & Trạng thái -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i data-lucide="wallet" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                        Lương & Trạng thái
+                    </div>
+                </div>
+                <div class="card-body">
+
+                    <div class="form-group">
+                        <label asp-for="LuongCoBan" class="form-label">
+                            Lương cơ bản (₫) <span class="required-star">*</span>
+                        </label>
+                        <div style="position:relative;">
+                            <input asp-for="LuongCoBan" type="number" class="form-control"
+                                   style="padding-right:32px;"
+                                   placeholder="VD: 15000000"
+                                   min="0" step="500000" />
+                            <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text-muted);font-weight:600;">₫</span>
+                        </div>
+                        <span asp-validation-for="LuongCoBan" class="field-error"></span>
+                        <!-- Hiển thị lương đã format -->
+                        <div id="luongFormatted" style="font-size:12px;color:var(--primary);font-weight:600;margin-top:5px;"></div>
+                    </div>
+
+                    <!-- Trạng thái toggle -->
+                    <div class="form-group">
+                        <label class="form-label">Trạng thái làm việc</label>
+                        <div class="nv-status-toggle">
+                            <label class="nv-toggle-label" for="trangThaiToggle">
+                                <span id="statusText" style="font-size:14px;font-weight:600;color:var(--text-primary);">
+                                    @(Model.TrangThai ? "Đang làm việc" : "Đã nghỉ việc")
+                                </span>
+                                <span id="statusBadge" class="nv-status @(Model.TrangThai ? "status-active" : "status-inactive")">
+                                    <span class="status-dot"></span>
+                                    @(Model.TrangThai ? "Active" : "Inactive")
+                                </span>
+                            </label>
+                            <div class="nv-switch-wrap">
+                                <input type="checkbox" id="trangThaiToggle"
+                                       class="nv-switch-input"
+                                       @(Model.TrangThai ? "checked" : "") />
+                                <input type="hidden" asp-for="TrangThai" id="trangThaiHidden"
+                                       value="@(Model.TrangThai ? "true" : "false")" />
+                                <label for="trangThaiToggle" class="nv-switch"></label>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Nút lưu -->
+            <div style="display:flex;gap:12px;">
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i data-lucide="@(Model.IsEdit ? "save" : "user-plus")"
+                       style="width:18px;height:18px;"></i>
+                    @(Model.IsEdit ? "Lưu thay đổi" : "Thêm nhân viên")
+                </button>
+                <a asp-action="Index" class="btn btn-outline btn-lg" style="flex-shrink:0;">
+                    Huỷ
+                </a>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    // Format lương real-time
+    const luongInput = document.querySelector('[name="LuongCoBan"]');
+    const luongFormatted = document.getElementById('luongFormatted');
+
+    function formatLuong() {
+        const val = parseFloat(luongInput?.value);
+        if (!isNaN(val) && val > 0) {
+            luongFormatted.textContent = '≈ ' + new Intl.NumberFormat('vi-VN', {
+                style: 'currency', currency: 'VND', maximumFractionDigits: 0
+            }).format(val);
+        } else {
+            luongFormatted.textContent = '';
+        }
+    }
+
+    luongInput?.addEventListener('input', formatLuong);
+    formatLuong();
+
+    // Trạng thái toggle
+    const toggle = document.getElementById('trangThaiToggle');
+    const hidden = document.getElementById('trangThaiHidden');
+    const statusText  = document.getElementById('statusText');
+    const statusBadge = document.getElementById('statusBadge');
+
+    toggle?.addEventListener('change', function () {
+        hidden.value = this.checked ? 'true' : 'false';
+        statusText.textContent  = this.checked ? 'Đang làm việc' : 'Đã nghỉ việc';
+        statusBadge.className   = 'nv-status ' + (this.checked ? 'status-active' : 'status-inactive');
+        statusBadge.innerHTML   = '<span class="status-dot"></span>' + (this.checked ? 'Active' : 'Inactive');
+    });
+
+    // Giới tính visual update
+    document.querySelectorAll('[name="GioiTinh"]').forEach(radio => {
+        radio.addEventListener('change', function () {
+            document.querySelectorAll('.nv-gender-option').forEach(el => el.classList.remove('selected'));
+            this.closest('.nv-gender-option')?.classList.add('selected');
+        });
+    });
+</script>
+}

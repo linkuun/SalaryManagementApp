@@ -1,0 +1,310 @@
+@model SalaryManagementApp.Models.ViewModels.NhanVienIndexViewModel
+@{
+    ViewData["Title"] = "Nhân Viên";
+
+    string AvatarGrad(int i) => (i % 5) switch {
+        0 => "linear-gradient(135deg,#6C63FF,#7C3AED)",
+        1 => "linear-gradient(135deg,#0D9488,#14B8A6)",
+        2 => "linear-gradient(135deg,#D97706,#F59E0B)",
+        3 => "linear-gradient(135deg,#E11D48,#F43F5E)",
+        _ => "linear-gradient(135deg,#4F46E5,#6C63FF)"
+    };
+
+    string Initials(string hoTen) => string.Join("",
+        hoTen.Split(' ').Where(w => w.Length > 0).TakeLast(2)
+             .Select(w => w[0].ToString().ToUpper()));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/nhanvien.css" asp-append-version="true" />
+}
+
+<!-- ── THỐNG KÊ NHANH ─────────────────────────────────── -->
+<div class="nv-stat-row fade-in">
+    <div class="nv-stat-item stat-purple">
+        <div class="nv-stat-icon">
+            <i data-lucide="users" style="width:20px;height:20px;"></i>
+        </div>
+        <div>
+            <div class="nv-stat-val">@Model.TongNhanVien</div>
+            <div class="nv-stat-lbl">Tổng nhân viên</div>
+        </div>
+    </div>
+    <div class="nv-stat-item stat-teal">
+        <div class="nv-stat-icon">
+            <i data-lucide="user-check" style="width:20px;height:20px;"></i>
+        </div>
+        <div>
+            <div class="nv-stat-val">@Model.DangLamViec</div>
+            <div class="nv-stat-lbl">Đang làm việc</div>
+        </div>
+    </div>
+    <div class="nv-stat-item stat-rose">
+        <div class="nv-stat-icon">
+            <i data-lucide="user-x" style="width:20px;height:20px;"></i>
+        </div>
+        <div>
+            <div class="nv-stat-val">@Model.NghiViec</div>
+            <div class="nv-stat-lbl">Đã nghỉ việc</div>
+        </div>
+    </div>
+    <div class="nv-stat-item stat-gold">
+        <div class="nv-stat-icon">
+            <i data-lucide="user-plus" style="width:20px;height:20px;"></i>
+        </div>
+        <div>
+            <div class="nv-stat-val">@Model.MoiThangNay</div>
+            <div class="nv-stat-lbl">Mới tháng này</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── TOOLBAR: Tìm kiếm + lọc + thêm mới ───────────────── -->
+<div class="card fade-in" style="margin-bottom:18px;">
+    <div class="card-body" style="padding:16px 20px;">
+        <form method="get" asp-action="Index" id="filterForm">
+            <div class="nv-toolbar">
+
+                <!-- Search -->
+                <div class="nv-search-wrap">
+                    <i data-lucide="search" class="nv-search-icon"></i>
+                    <input type="text" name="search" value="@Model.Search"
+                           class="nv-search-input" id="searchInput"
+                           placeholder="Tìm tên, mã NV, email, SĐT..." />
+                    <button type="submit" class="nv-search-btn" title="Tìm kiếm">
+                        <i data-lucide="search" style="width:15px;height:15px;"></i>
+                    </button>
+                    @if (!string.IsNullOrEmpty(Model.Search))
+                    {
+                        <a href="@Url.Action("Index")" class="nv-search-clear" title="Xoá tìm kiếm">
+                            <i data-lucide="x" style="width:14px;height:14px;"></i>
+                        </a>
+                    }
+                </div>
+
+                <!-- Lọc phòng ban -->
+                <select name="phongBanId" class="nv-select" onchange="document.getElementById('filterForm').submit()">
+                    <option value="">Tất cả phòng ban</option>
+                    @foreach (var pb in Model.PhongBans)
+                    {
+                        <option value="@pb.PhongBanId"
+                                selected="@(Model.PhongBanId == pb.PhongBanId)">
+                            @pb.TenPhongBan
+                        </option>
+                    }
+                </select>
+
+                <!-- Lọc trạng thái -->
+                <select name="trangThai" class="nv-select" onchange="document.getElementById('filterForm').submit()">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="active"   selected="@(Model.TrangThai == "active")">Đang làm việc</option>
+                    <option value="inactive" selected="@(Model.TrangThai == "inactive")">Đã nghỉ việc</option>
+                </select>
+
+                <div style="flex:1;"></div>
+
+                <!-- Thêm mới -->
+                <a asp-action="Create" class="btn btn-primary">
+                    <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+                    Thêm nhân viên
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── BẢNG DANH SÁCH ────────────────────────────────────── -->
+<div class="card fade-in">
+    <div class="card-header">
+        <div class="card-title">
+            <i data-lucide="users" style="width:18px;height:18px;stroke:var(--primary);fill:none;"></i>
+            Danh sách nhân viên
+            @if (Model.TotalRecords > 0)
+            {
+                <span style="font-size:12px;font-weight:500;color:var(--text-muted);margin-left:4px;">
+                    (@Model.TotalRecords người)
+                </span>
+            }
+        </div>
+        @if (!string.IsNullOrEmpty(Model.Search) || Model.PhongBanId.HasValue || !string.IsNullOrEmpty(Model.TrangThai))
+        {
+            <a href="@Url.Action("Index")" class="btn btn-outline btn-sm">
+                <i data-lucide="x" style="width:13px;height:13px;"></i>
+                Xoá bộ lọc
+            </a>
+        }
+    </div>
+
+    @if (!Model.NhanViens.Any())
+    {
+        <div class="empty-state">
+            <div>
+                <i data-lucide="users" style="width:56px;height:56px;stroke:var(--border-strong);fill:none;opacity:0.5;"></i>
+            </div>
+            <div class="empty-state-title" style="margin-top:16px;">Không tìm thấy nhân viên</div>
+            <p class="empty-state-text">Thử thay đổi bộ lọc hoặc thêm nhân viên mới.</p>
+            <a asp-action="Create" class="btn btn-primary" style="margin-top:16px;">
+                <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+                Thêm nhân viên đầu tiên
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrapper">
+            <table class="table" id="nhanVienTable">
+                <thead>
+                    <tr>
+                        <th style="width:44px;">#</th>
+                        <th>Nhân viên</th>
+                        <th>Phòng ban</th>
+                        <th>Chức vụ</th>
+                        <th>Liên hệ</th>
+                        <th>Lương cơ bản</th>
+                        <th>Ngày vào làm</th>
+                        <th>Trạng thái</th>
+                        <th style="width:120px;text-align:center;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.NhanViens.Count; i++)
+                    {
+                        var nv = Model.NhanViens[i];
+                        var rowNum = (Model.CurrentPage - 1) * 10 + i + 1;
+                        <tr>
+                            <td style="color:var(--text-muted);font-size:12px;font-weight:600;">
+                                @rowNum
+                            </td>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <div style="width:36px;height:36px;border-radius:50%;background:@AvatarGrad(i);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0;">
+                                        @Initials(nv.HoTen)
+                                    </div>
+                                    <div>
+                                        <div style="font-weight:700;color:var(--text-primary);font-size:14px;">@nv.HoTen</div>
+                                        <div style="font-size:12px;color:var(--text-muted);font-weight:500;">@nv.MaNhanVien</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="nv-dept-badge">@nv.PhongBan?.TenPhongBan</span>
+                            </td>
+                            <td style="font-size:13px;color:var(--text-secondary);">@nv.ChucVu</td>
+                            <td>
+                                <div style="font-size:13px;color:var(--text-primary);">@nv.Email</div>
+                                @if (!string.IsNullOrEmpty(nv.SoDienThoai))
+                                {
+                                    <div style="font-size:12px;color:var(--text-muted);">@nv.SoDienThoai</div>
+                                }
+                            </td>
+                            <td>
+                                <span class="nv-salary">@nv.LuongCoBan.ToString("N0") ₫</span>
+                            </td>
+                            <td style="font-size:13px;color:var(--text-muted);">
+                                @nv.NgayVaoLam.ToString("dd/MM/yyyy")
+                            </td>
+                            <td>
+                                @if (nv.TrangThai)
+                                {
+                                    <span class="nv-status status-active">
+                                        <span class="status-dot"></span> Đang làm
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="nv-status status-inactive">
+                                        <span class="status-dot"></span> Nghỉ việc
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
+                                    <a asp-action="Detail" asp-route-id="@nv.NhanVienId"
+                                       class="nv-action-btn" data-tooltip="Xem chi tiết"
+                                       style="color:var(--info);">
+                                        <i data-lucide="eye" style="width:15px;height:15px;"></i>
+                                    </a>
+                                    <a asp-action="Edit" asp-route-id="@nv.NhanVienId"
+                                       class="nv-action-btn" data-tooltip="Chỉnh sửa"
+                                       style="color:var(--primary);">
+                                        <i data-lucide="pencil" style="width:15px;height:15px;"></i>
+                                    </a>
+                                    <button type="button" class="nv-action-btn"
+                                            data-tooltip="Xoá nhân viên"
+                                            style="color:var(--danger);border:none;background:none;cursor:pointer;padding:6px;"
+                                            data-confirm-delete="@nv.HoTen"
+                                            data-form-id="deleteForm_@nv.NhanVienId">
+                                        <i data-lucide="trash-2" style="width:15px;height:15px;"></i>
+                                    </button>
+                                    <form id="deleteForm_@nv.NhanVienId"
+                                          asp-action="Delete" asp-route-id="@nv.NhanVienId"
+                                          method="post" style="display:none;">
+                                        @Html.AntiForgeryToken()
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <!-- PHÂN TRANG -->
+        @if (Model.TotalPages > 1)
+        {
+            <div class="nv-pagination">
+                <span class="nv-page-info">
+                    Trang @Model.CurrentPage / @Model.TotalPages
+                    &nbsp;·&nbsp; @Model.TotalRecords nhân viên
+                </span>
+                <div class="nv-page-btns">
+                    @if (Model.HasPrev)
+                    {
+                        <a asp-action="Index"
+                           asp-route-page="@(Model.CurrentPage - 1)"
+                           asp-route-search="@Model.Search"
+                           asp-route-phongBanId="@Model.PhongBanId"
+                           asp-route-trangThai="@Model.TrangThai"
+                           class="nv-page-btn">
+                            <i data-lucide="chevron-left" style="width:14px;height:14px;"></i>
+                        </a>
+                    }
+                    @for (int p = Math.Max(1, Model.CurrentPage - 2); p <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); p++)
+                    {
+                        <a asp-action="Index"
+                           asp-route-page="@p"
+                           asp-route-search="@Model.Search"
+                           asp-route-phongBanId="@Model.PhongBanId"
+                           asp-route-trangThai="@Model.TrangThai"
+                           class="nv-page-btn @(p == Model.CurrentPage ? "active" : "")">
+                            @p
+                        </a>
+                    }
+                    @if (Model.HasNext)
+                    {
+                        <a asp-action="Index"
+                           asp-route-page="@(Model.CurrentPage + 1)"
+                           asp-route-search="@Model.Search"
+                           asp-route-phongBanId="@Model.PhongBanId"
+                           asp-route-trangThai="@Model.TrangThai"
+                           class="nv-page-btn">
+                            <i data-lucide="chevron-right" style="width:14px;height:14px;"></i>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@section Scripts {
+<script>
+    // Auto-submit khi gõ tìm kiếm (debounce 400ms)
+    document.getElementById('searchInput')?.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('filterForm').submit();
+    }
+    });
+</script>
+}

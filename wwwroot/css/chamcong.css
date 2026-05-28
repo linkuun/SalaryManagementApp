@@ -1,0 +1,359 @@
+/* ============================================================
+   CHAMCONG.CSS — Module Chấm Công
+   ============================================================ */
+
+/* ── STAT ROW ────────────────────────────────────────────── */
+
+:root{
+    --bg: #0f172a;
+    --surface: #151933;
+    --surface-2: #1b2142;
+
+    --text: #f8fafc;
+    --text-soft: #94a3b8;
+
+    --border: rgba(255,255,255,.08);
+
+    --primary: #8b7dff;
+    --primary-soft: rgba(139,125,255,.15);
+}
+
+.cc-stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.cc-stat-card {
+    background: var(--bg-card);
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border);
+    border-top-width: 3px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    transition: var(--transition);
+}
+
+.cc-stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+
+.cc-stat-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+}
+
+.cc-stat-val {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+
+.cc-stat-lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-top: 2px;
+}
+
+/* ── TOOLBAR ─────────────────────────────────────────────── */
+.cc-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+/* Điều hướng tháng */
+.cc-month-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-body);
+    border-radius: var(--border-radius-sm);
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+}
+
+.cc-month-btn {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: var(--transition-fast);
+}
+
+.cc-month-btn svg { stroke: currentColor; fill: none; stroke-width: 2; }
+.cc-month-btn:hover { background: var(--primary-light); color: var(--primary); }
+
+.cc-month-display { text-align: center; min-width: 120px; }
+
+.cc-month-text {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.1;
+}
+
+.cc-month-sub {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 1px;
+}
+
+.cc-input-sm {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-sm);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 13px;
+    outline: none;
+    transition: var(--transition);
+    text-align: center;
+}
+
+.cc-input-sm:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+/* Legend */
+.cc-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.cc-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.cc-dot {
+    width: 10px; height: 10px;
+    border-radius: 3px;
+    flex-shrink: 0;
+}
+
+.cc-dot.cc-lam       { background: #0D9488; }
+.cc-dot.cc-phep      { background: #6C63FF; }
+.cc-dot.cc-khongluong { background: #9CA3AF; }
+.cc-dot.cc-vang      { background: #EF4444; }
+
+/* ── BẢNG CHẤM CÔNG ─────────────────────────────────────── */
+.cc-table-wrap {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 70vh;
+}
+
+.cc-table {
+    border-collapse: collapse;
+    font-size: 12px;
+    white-space: nowrap;
+    width: 100%;
+}
+
+/* Header */
+.cc-table thead {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.cc-th-nv {
+    background: var(--bg-table-head);
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 2px solid var(--border);
+    border-right: 2px solid var(--border);
+    position: sticky;
+    left: 0;
+    z-index: 11;
+    min-width: 220px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+}
+
+.cc-th-day {
+    background: var(--bg-table-head);
+    padding: 6px 2px;
+    text-align: center;
+    border-bottom: 2px solid var(--border);
+    border-right: 1px solid var(--border);
+    min-width: 32px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.3px;
+}
+
+.cc-th-day .cc-th-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-top: 1px;
+}
+
+.cc-th-sat { background: rgba(245,158,11,0.06); }
+.cc-th-today {
+    background: rgba(108,99,255,0.1);
+}
+.cc-th-today .cc-th-num { color: var(--primary); }
+
+.cc-th-sum {
+    background: var(--bg-table-head);
+    padding: 10px 8px;
+    text-align: center;
+    border-bottom: 2px solid var(--border);
+    border-left: 2px solid var(--border);
+    min-width: 44px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+}
+
+/* Body rows */
+.cc-row { transition: background 0.1s; }
+.cc-row:hover { background: var(--bg-hover); }
+.cc-row:hover .cc-td-nv { background: var(--bg-hover); }
+
+.cc-td-nv {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+    border-right: 2px solid var(--border);
+    background: var(--bg-card);
+    position: sticky;
+    left: 0;
+    z-index: 5;
+    transition: background 0.1s;
+}
+
+.cc-table td {
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    padding: 4px 2px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.cc-td-sat { background: rgba(245,158,11,0.04); }
+.cc-td-today { background: rgba(108,99,255,0.04); }
+
+/* Ô chấm công */
+.cc-cell {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    margin: 0 auto;
+    user-select: none;
+    border: 1.5px solid transparent;
+}
+
+.nv-select {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--border-radius-sm);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+    transition: var(--transition);
+    min-width: 160px;
+}
+
+.nv-select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.cc-cell:hover { transform: scale(1.2); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+
+.cc-empty {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text-muted);
+}
+.cc-empty:hover { border-color: var(--primary); background: var(--primary-light); }
+
+.cc-lam {
+    background: rgba(13,148,136,0.15);
+    border-color: rgba(13,148,136,0.4);
+    color: #0D9488;
+}
+.cc-lam:hover { background: rgba(13,148,136,0.25); }
+
+.cc-phep {
+    background: rgba(108,99,255,0.15);
+    border-color: rgba(108,99,255,0.4);
+    color: #6C63FF;
+}
+.cc-phep:hover { background: rgba(108,99,255,0.25); }
+
+.cc-khongluong {
+    background: rgba(156,163,175,0.15);
+    border-color: rgba(156,163,175,0.4);
+    color: #6B7280;
+}
+.cc-khongluong:hover { background: rgba(156,163,175,0.25); }
+
+.cc-vang {
+    background: rgba(239,68,68,0.15);
+    border-color: rgba(239,68,68,0.4);
+    color: #EF4444;
+}
+.cc-vang:hover { background: rgba(239,68,68,0.25); }
+
+/* Cột tổng */
+.cc-td-sum {
+    border-left: 2px solid var(--border) !important;
+    background: var(--bg-table-head);
+    padding: 8px !important;
+}
+
+.cc-sum-val {
+    font-size: 13px;
+    font-weight: 700;
+    display: block;
+    text-align: center;
+}
+
+/* ── RESPONSIVE ──────────────────────────────────────────── */
+@media (max-width: 1100px) {
+    .cc-stat-row { grid-template-columns: repeat(2, 1fr); }
+    .cc-legend   { display: none; }
+}
+
+@media (max-width: 640px) {
+    .cc-stat-row { grid-template-columns: 1fr 1fr; }
+    .cc-toolbar  { gap: 8px; }
+}
+

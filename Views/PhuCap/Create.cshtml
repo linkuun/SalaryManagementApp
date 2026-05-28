@@ -1,0 +1,137 @@
+@model SalaryManagementApp.Models.ViewModels.PhuCapFormViewModel
+@using SalaryManagementApp.Models
+@{
+    ViewData["Title"] = Model.IsEdit ? "Chỉnh sửa phụ cấp" : "Thêm phụ cấp / khấu trừ";
+    var action = Model.IsEdit ? "Edit" : "Create";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/phucap.css" asp-append-version="true" />
+}
+
+<div class="page-header fade-in">
+    <div class="page-header-left">
+        <h1>@ViewData["Title"]</h1>
+        <p>@(Model.IsEdit ? "Cập nhật thông tin phụ cấp hoặc khấu trừ" : "Thêm khoản phụ cấp hoặc khấu trừ vào danh mục")</p>
+    </div>
+    <div class="page-header-right">
+        <a asp-action="Index" class="btn btn-outline">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+            Quay lại
+        </a>
+    </div>
+</div>
+
+<div style="max-width:520px;" class="fade-in">
+    <form asp-action="@action" method="post">
+        @Html.AntiForgeryToken()
+        @if (Model.IsEdit)
+        {
+            <input type="hidden" asp-for="PhuCapId" />
+        }
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i data-lucide="sliders-horizontal" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                    Thông tin phụ cấp / khấu trừ
+                </div>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:4px;">
+
+                <!-- Loại — chọn trước để UX rõ ràng -->
+                <div class="form-group">
+                    <label class="form-label">Loại <span class="required-star">*</span></label>
+                    <div class="pc-loai-group">
+                        <label class="pc-loai-option @(Model.Loai == LoaiPhuCap.PhuCap ? "selected" : "")">
+                            <input type="radio"
+                                asp-for="Loai"
+                                value="@LoaiPhuCap.PhuCap"
+                                checked="@(Model.Loai == LoaiPhuCap.PhuCap)" />
+                            <i data-lucide="plus-circle" style="width:16px;height:16px;"></i>
+                            Phụ cấp (cộng vào lương)
+                        </label>
+                        <label class="pc-loai-option @(Model.Loai == LoaiPhuCap.KhauTru ? "selected" : "")">
+                            <input type="radio"
+                                asp-for="Loai"
+                                value="@LoaiPhuCap.KhauTru"
+                                checked="@(Model.Loai == LoaiPhuCap.KhauTru)" />
+                            <i data-lucide="minus-circle" style="width:16px;height:16px;"></i>
+                            Khấu trừ (trừ vào lương)
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="TenPhuCap" class="form-label">
+                        Tên <span class="required-star">*</span>
+                    </label>
+                    <input asp-for="TenPhuCap" class="form-control"
+                           placeholder="VD: Phụ cấp ăn ca, Thưởng chuyên cần..." />
+                    <span asp-validation-for="TenPhuCap" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="SoTien" class="form-label">
+                        Số tiền (₫) <span class="required-star">*</span>
+                    </label>
+                    <div style="position:relative;">
+                        <input asp-for="SoTien" type="number" class="form-control"
+                               style="padding-right:32px;"
+                               placeholder="VD: 500000"
+                               min="0" step="50000" />
+                        <span style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--text-muted);font-weight:600;">₫</span>
+                    </div>
+                    <div id="soTienFormatted" style="font-size:12px;font-weight:600;margin-top:5px;"></div>
+                    <span asp-validation-for="SoTien" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="MoTa" class="form-label">Mô tả</label>
+                    <textarea asp-for="MoTa" class="form-control" rows="2"
+                              placeholder="Mô tả ngắn..."></textarea>
+                </div>
+
+            </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:18px;">
+            <button type="submit" class="btn btn-primary btn-lg w-100">
+                <i data-lucide="@(Model.IsEdit ? "save" : "plus")" style="width:18px;height:18px;"></i>
+                @(Model.IsEdit ? "Lưu thay đổi" : "Thêm vào danh mục")
+            </button>
+            <a asp-action="Index" class="btn btn-outline btn-lg" style="flex-shrink:0;">Huỷ</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+<script>
+    const soTienInput = document.querySelector('[name="SoTien"]');
+    const formatted   = document.getElementById('soTienFormatted');
+    const loaiRadios  = document.querySelectorAll('[name="Loai"]');
+
+    function updateFormatted() {
+        const val  = parseFloat(soTienInput?.value);
+        const loai = document.querySelector('[name="Loai"]:checked')?.value;
+        if (!isNaN(val) && val > 0) {
+            const sign = loai === 'KhauTru' ? '−' : '+';
+            const color = loai === 'KhauTru' ? 'var(--danger)' : '#0D9488';
+            formatted.innerHTML = `<span style="color:${color}">${sign} ${new Intl.NumberFormat('vi-VN', { style:'currency', currency:'VND', maximumFractionDigits:0 }).format(val)}</span>`;
+        } else {
+            formatted.textContent = '';
+        }
+    }
+
+    soTienInput?.addEventListener('input', updateFormatted);
+    loaiRadios.forEach(r => {
+        r.addEventListener('change', function () {
+            document.querySelectorAll('.pc-loai-option').forEach(el => el.classList.remove('selected'));
+            this.closest('.pc-loai-option')?.classList.add('selected');
+            updateFormatted();
+        });
+    });
+
+    updateFormatted();
+</script>
+}

@@ -1,0 +1,82 @@
+@model SalaryManagementApp.Models.ViewModels.PhongBanFormViewModel
+@{
+    ViewData["Title"] = Model.IsEdit ? "Chỉnh sửa phòng ban" : "Thêm phòng ban mới";
+    var action = Model.IsEdit ? "Edit" : "Create";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/phongban.css" asp-append-version="true" />
+}
+
+<!-- HEADER -->
+<div class="page-header fade-in">
+    <div class="page-header-left">
+        <h1>@ViewData["Title"]</h1>
+        <p>@(Model.IsEdit ? $"Cập nhật thông tin phòng ban {Model.TenPhongBan}" : "Tạo phòng ban mới cho hệ thống")</p>
+    </div>
+    <div class="page-header-right">
+        <a asp-action="Index" class="btn btn-outline">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+            Quay lại
+        </a>
+    </div>
+</div>
+
+<div style="max-width:560px;" class="fade-in">
+    <form asp-action="@action" method="post">
+        @Html.AntiForgeryToken()
+        @if (Model.IsEdit)
+        {
+            <input type="hidden" asp-for="PhongBanId" />
+        }
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i data-lucide="building-2" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                    Thông tin phòng ban
+                </div>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:4px;">
+
+                <div class="form-group">
+                    <label asp-for="TenPhongBan" class="form-label">
+                        Tên phòng ban <span class="required-star">*</span>
+                    </label>
+                    <input asp-for="TenPhongBan" class="form-control"
+                           placeholder="VD: Kỹ Thuật, Kế Toán, Kinh Doanh..." />
+                    <span asp-validation-for="TenPhongBan" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="MoTa" class="form-label">Mô tả</label>
+                    <textarea asp-for="MoTa" class="form-control"
+                              rows="3"
+                              placeholder="Mô tả ngắn về chức năng, nhiệm vụ của phòng ban..."></textarea>
+                    <span asp-validation-for="MoTa" class="field-error"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="NgayThanhLap" class="form-label">
+                        Ngày thành lập <span class="required-star">*</span>
+                    </label>
+                    <input asp-for="NgayThanhLap" type="date" class="form-control" />
+                    <span asp-validation-for="NgayThanhLap" class="field-error"></span>
+                </div>
+
+            </div>
+        </div>
+
+        <div style="display:flex;gap:12px;margin-top:18px;">
+            <button type="submit" class="btn btn-primary btn-lg w-100">
+                <i data-lucide="@(Model.IsEdit ? "save" : "plus")"
+                   style="width:18px;height:18px;"></i>
+                @(Model.IsEdit ? "Lưu thay đổi" : "Thêm phòng ban")
+            </button>
+            <a asp-action="Index" class="btn btn-outline btn-lg" style="flex-shrink:0;">
+                Huỷ
+            </a>
+        </div>
+
+    </form>
+</div>
