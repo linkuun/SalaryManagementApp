@@ -13,15 +13,41 @@ namespace SalaryManagementApp.Data
 
             // ── Đảm bảo 4 phòng ban gốc tồn tại ─────────────
             if (!await db.PhongBans.AnyAsync())
-            {
-                db.PhongBans.AddRange(
-                    new PhongBan { PhongBanId = 1, TenPhongBan = "Kỹ Thuật",   MoTa = "Phòng phát triển phần mềm & hạ tầng IT",    NgayThanhLap = new DateTime(2020, 1, 1) },
-                    new PhongBan { PhongBanId = 2, TenPhongBan = "Nhân Sự",    MoTa = "Phòng quản lý nhân sự & tuyển dụng",         NgayThanhLap = new DateTime(2020, 1, 1) },
-                    new PhongBan { PhongBanId = 3, TenPhongBan = "Kế Toán",    MoTa = "Phòng tài chính kế toán & kiểm soát ngân sách", NgayThanhLap = new DateTime(2020, 1, 1) },
-                    new PhongBan { PhongBanId = 4, TenPhongBan = "Kinh Doanh", MoTa = "Phòng kinh doanh, marketing & phát triển KH",  NgayThanhLap = new DateTime(2020, 3, 1) }
-                );
-                await db.SaveChangesAsync();
+                {
+                    db.PhongBans.AddRange(
+                        new PhongBan
+                        {
+                            TenPhongBan = "Kỹ Thuật",
+                            MoTa = "Phòng phát triển phần mềm & hạ tầng IT",
+                            NgayThanhLap = new DateTime(2020, 1, 1)
+                        },
+                        new PhongBan
+                        {
+                            TenPhongBan = "Nhân Sự",
+                            MoTa = "Phòng quản lý nhân sự & tuyển dụng",
+                            NgayThanhLap = new DateTime(2020, 1, 1)
+                        },
+                        new PhongBan
+                        {
+                            TenPhongBan = "Kế Toán",
+                            MoTa = "Phòng tài chính kế toán",
+                            NgayThanhLap = new DateTime(2020, 1, 1)
+                        },
+                        new PhongBan
+                        {
+                            TenPhongBan = "Kinh Doanh",
+                            MoTa = "Phòng kinh doanh & marketing",
+                            NgayThanhLap = new DateTime(2020, 3, 1)
+                        }
+                    );
+
+                    await db.SaveChangesAsync();
             }
+
+            var phongBanIds = await db.PhongBans
+            .OrderBy(p => p.PhongBanId)
+            .Select(p => p.PhongBanId)
+            .ToListAsync();
 
             // ── Dữ liệu mẫu đa dạng ──────────────────────────
             var hoList = new[] {
@@ -115,11 +141,12 @@ namespace SalaryManagementApp.Data
             };
 
             // Phân bổ nhân viên theo phòng: KT 32, NS 20, KeToan 22, KD 26
-            var phanBo = new[] {
-                (PhongBanId: 1, SoLuong: 32),
-                (PhongBanId: 2, SoLuong: 20),
-                (PhongBanId: 3, SoLuong: 22),
-                (PhongBanId: 4, SoLuong: 26),
+            var phanBo = new[]
+            {
+                (PhongBanId: phongBanIds[0], SoLuong: 32),
+                (PhongBanId: phongBanIds[1], SoLuong: 20),
+                (PhongBanId: phongBanIds[2], SoLuong: 22),
+                (PhongBanId: phongBanIds[3], SoLuong: 26),
             };
 
             var rand    = new Random(42); // Seed cố định → kết quả nhất quán

@@ -1,0 +1,352 @@
+@model SalaryManagementApp.Models.ViewModels.BangLuongIndexViewModel
+@using SalaryManagementApp.Models
+@{
+    ViewData["Title"] = "Bảng Lương";
+
+    string TrangThaiClass(TrangThaiBangLuong tt) => tt switch {
+        TrangThaiBangLuong.ChoDuyet    => "bl-badge-pending",
+        TrangThaiBangLuong.DaDuyet     => "bl-badge-approved",
+        TrangThaiBangLuong.DaThanhToan => "bl-badge-paid",
+        _ => ""
+    };
+
+    string TrangThaiText(TrangThaiBangLuong tt) => tt switch {
+        TrangThaiBangLuong.ChoDuyet    => "Chờ duyệt",
+        TrangThaiBangLuong.DaDuyet     => "Đã duyệt",
+        TrangThaiBangLuong.DaThanhToan => "Đã thanh toán",
+        _ => ""
+    };
+
+    string AvatarGrad(int i) => (i % 5) switch {
+        0 => "linear-gradient(135deg,#6C63FF,#7C3AED)",
+        1 => "linear-gradient(135deg,#0D9488,#14B8A6)",
+        2 => "linear-gradient(135deg,#D97706,#F59E0B)",
+        3 => "linear-gradient(135deg,#E11D48,#F43F5E)",
+        _ => "linear-gradient(135deg,#4F46E5,#6C63FF)"
+    };
+
+    string Initials(string hoTen) => string.Join("",
+        hoTen.Split(' ').Where(w => w.Length > 0).TakeLast(2)
+             .Select(w => w[0].ToString().ToUpper()));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/bangluong.css" asp-append-version="true" />
+}
+
+<!-- ── STAT ROW ───────────────────────────────────────────── -->
+<div class="bl-stat-row fade-in">
+    <div class="bl-stat-card" style="border-top:3px solid #6C63FF;">
+        <div class="bl-stat-icon" style="background:rgba(108,99,255,0.12);">
+            <i data-lucide="users" style="width:20px;height:20px;stroke:#6C63FF;fill:none;"></i>
+        </div>
+        <div>
+            <div class="bl-stat-val">@Model.TongNhanVien</div>
+            <div class="bl-stat-lbl">Nhân viên</div>
+        </div>
+    </div>
+    <div class="bl-stat-card" style="border-top:3px solid #0D9488;">
+        <div class="bl-stat-icon" style="background:rgba(13,148,136,0.12);">
+            <i data-lucide="wallet" style="width:20px;height:20px;stroke:#0D9488;fill:none;"></i>
+        </div>
+        <div>
+            <div class="bl-stat-val bl-money">
+                @(Model.TongThucLinh > 0
+                    ? Model.TongThucLinh.ToString("N0") + " ₫"
+                    : "--")
+            </div>
+            <div class="bl-stat-lbl">Tổng thực lĩnh</div>
+        </div>
+    </div>
+    <div class="bl-stat-card" style="border-top:3px solid #F59E0B;">
+        <div class="bl-stat-icon" style="background:rgba(245,158,11,0.12);">
+            <i data-lucide="clock" style="width:20px;height:20px;stroke:#F59E0B;fill:none;"></i>
+        </div>
+        <div>
+            <div class="bl-stat-val" style="color:#F59E0B;">@Model.SoChoDuyet</div>
+            <div class="bl-stat-lbl">Chờ duyệt</div>
+        </div>
+    </div>
+    <div class="bl-stat-card" style="border-top:3px solid #10B981;">
+        <div class="bl-stat-icon" style="background:rgba(16,185,129,0.12);">
+            <i data-lucide="check-circle" style="width:20px;height:20px;stroke:#10B981;fill:none;"></i>
+        </div>
+        <div>
+            <div class="bl-stat-val" style="color:#10B981;">@Model.SoDaDuyet</div>
+            <div class="bl-stat-lbl">Đã duyệt</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── TOOLBAR ───────────────────────────────────────────── -->
+<div class="card fade-in" style="margin-bottom:18px;">
+    <div class="card-body" style="padding:14px 20px;">
+        <div class="bl-toolbar" style="flex-wrap:wrap;row-gap:10px;">
+
+            <!-- Điều hướng tháng -->
+            <div class="cc-month-nav">
+                <a asp-action="Index"
+                    asp-route-thang="@Model.ThangTruoc.Thang"
+                    asp-route-nam="@Model.ThangTruoc.Nam"
+                    class="cc-month-btn">
+                    <i data-lucide="chevron-left" style="width:16px;height:16px;"></i>
+                </a>
+                <div class="cc-month-display" style="min-width:180px;">
+                    <span class="cc-month-text">@Model.TenThang</span>
+                    <span class="cc-month-sub">@Model.TongNhanVien bảng lương</span>
+                </div>
+                <a asp-action="Index"
+                    asp-route-thang="@Model.ThangSau.Thang"
+                    asp-route-nam="@Model.ThangSau.Nam"
+                    class="cc-month-btn">
+                    <i data-lucide="chevron-right" style="width:16px;height:16px;"></i>
+                </a>
+            </div>
+
+            <!-- Lọc phòng ban -->
+            <select name="phongBanId" class="nv-select"
+                    onchange="document.getElementById('filterForm').submit()">
+                <option value="">Tất cả phòng ban</option>
+                @foreach (var pb in Model.PhongBans)
+                {
+                    <option value="@pb.PhongBanId" selected="@(Model.PhongBanId == pb.PhongBanId)">
+                        @pb.TenPhongBan
+                    </option>
+                }
+            </select>
+
+            <!-- Lọc trạng thái -->
+            <select name="trangThai" class="nv-select"
+                    onchange="document.getElementById('filterForm').submit()">
+                <option value="">Tất cả trạng thái</option>
+                <option value="ChoDuyet"    selected="@(Model.TrangThai == "ChoDuyet")">Chờ duyệt</option>
+                <option value="DaDuyet"     selected="@(Model.TrangThai == "DaDuyet")">Đã duyệt</option>
+                <option value="DaThanhToan" selected="@(Model.TrangThai == "DaThanhToan")">Đã thanh toán</option>
+            </select>
+
+            <input type="hidden" name="thang" value="@Model.Thang" />
+            <input type="hidden" name="nam"   value="@Model.Nam" />
+            <div class="nv-search-wrap" style="min-width:180px;max-width:240px;">
+                <i data-lucide="search" class="nv-search-icon"></i>
+                <input type="text" name="search" value="@ViewBag.Search"
+                    class="nv-search-input"
+                    placeholder="Tìm tên, mã NV..." />
+            </div>
+
+            <div style="flex:1;"></div>
+
+            <!-- Nút hành động -->
+            @if (!Model.DaCoThang)
+            {
+                <form asp-action="Generate" method="post" style="display:inline;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="thang" value="@Model.Thang" />
+                    <input type="hidden" name="nam"   value="@Model.Nam" />
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="zap" style="width:16px;height:16px;"></i>
+                        Tạo bảng lương @Model.TenThang
+                    </button>
+                </form>
+            }
+            else
+            {
+                @if (Model.SoChoDuyet > 0)
+                {
+                    <form asp-action="DuyetTatCa" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="thang" value="@Model.Thang" />
+                        <input type="hidden" name="nam"   value="@Model.Nam" />
+                        <button type="submit" class="btn btn-success">
+                            <i data-lucide="check-circle" style="width:16px;height:16px;"></i>
+                            Duyệt tất cả (@Model.SoChoDuyet)
+                        </button>
+                    </form>
+                }
+                @if (Model.SoDaDuyet > 0)
+                {
+                    <form asp-action="ThanhToanTatCa" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden" name="thang" value="@Model.Thang" />
+                        <input type="hidden" name="nam" value="@Model.Nam" />
+
+                        <button type="submit" class="btn btn-primary">
+                            <i data-lucide="banknote" style="width:16px;height:16px;"></i>
+                            Thanh toán (@Model.SoDaDuyet)
+                        </button>
+                    </form>
+                }
+                @if (Model.SoDaDuyet == 0 && Model.SoChoDuyet > 0 || Model.DaCoThang)
+                {
+                    <form id="formXoaThang"
+                        asp-action="XoaThang"
+                        method="post"
+                        style="display:inline;">
+
+                        @Html.AntiForgeryToken()
+
+                        <input type="hidden" name="thang" value="@Model.Thang" />
+                        <input type="hidden" name="nam" value="@Model.Nam" />
+
+                        <button type="submit"
+                                class="btn btn-outline"
+                                onclick="return confirm('Bạn có chắc muốn tạo lại bảng lương tháng @Model.TenThang không?')">
+
+                            <i data-lucide="refresh-cw" style="width:15px;height:15px;"></i>
+                            Tạo lại
+                        </button>
+                    </form>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<!-- ── BẢNG DANH SÁCH ────────────────────────────────────── -->
+@if (!Model.DaCoThang)
+{
+    <div class="card fade-in">
+        <div class="bl-empty-generate">
+            <div class="bl-empty-icon">
+                <i data-lucide="file-plus" style="width:48px;height:48px;stroke:var(--primary);fill:none;opacity:0.6;"></i>
+            </div>
+            <h3 style="font-size:18px;font-weight:700;color:var(--text-primary);margin:12px 0 8px;">
+                Chưa có bảng lương @Model.TenThang
+            </h3>
+            <p style="font-size:14px;color:var(--text-muted);max-width:400px;text-align:center;margin-bottom:20px;">
+                Hệ thống sẽ tự động tính lương dựa trên chấm công, BHXH và thuế TNCN cho toàn bộ nhân viên.
+            </p>
+            <form asp-action="Generate" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="thang" value="@Model.Thang" />
+                <input type="hidden" name="nam"   value="@Model.Nam" />
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i data-lucide="zap" style="width:18px;height:18px;"></i>
+                    Tạo bảng lương @Model.TenThang ngay
+                </button>
+            </form>
+        </div>
+    </div>
+}
+else if (!Model.BangLuongs.Any())
+{
+    <div class="card fade-in">
+        <div class="empty-state">
+            <i data-lucide="search" style="width:48px;height:48px;stroke:var(--border-strong);fill:none;opacity:0.5;"></i>
+            <div class="empty-state-title" style="margin-top:16px;">Không tìm thấy kết quả</div>
+            <p class="empty-state-text">Thử thay đổi bộ lọc.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card fade-in">
+        <div class="card-header">
+            <div class="card-title">
+                <i data-lucide="wallet" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                Bảng lương @Model.TenThang
+                <span style="font-size:12px;color:var(--text-muted);font-weight:500;">
+                    (@Model.BangLuongs.Count bảng)
+                </span>
+            </div>
+            <span style="font-size:13px;font-weight:700;color:var(--text-muted);">
+                Tổng thực lĩnh:
+                <span style="background:linear-gradient(90deg,#0D9488,#14B8A6);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                    @Model.TongThucLinh.ToString("N0") ₫
+                </span>
+            </span>
+        </div>
+        <div class="table-wrapper">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width:36px;">#</th>
+                        <th>Nhân viên</th>
+                        <th>Phòng ban</th>
+                        <th>Lương CB</th>
+                        <th>BHXH</th>
+                        <th>Thuế TNCN</th>
+                        <th>Thực lĩnh</th>
+                        <th>Trạng thái</th>
+                        <th style="text-align:center;width:110px;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (int i = 0; i < Model.BangLuongs.Count; i++)
+                    {
+                        var bl = Model.BangLuongs[i];
+                        <tr>
+                            <td style="color:var(--text-muted);font-size:12px;font-weight:600;">@(i+1)</td>
+                            <td>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <div style="width:34px;height:34px;border-radius:50%;background:@AvatarGrad(i);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:white;flex-shrink:0;">
+                                        @Initials(bl.NhanVien?.HoTen ?? "")
+                                    </div>
+                                    <div>
+                                        <div style="font-weight:700;font-size:13px;">@bl.NhanVien?.HoTen</div>
+                                        <div style="font-size:11px;color:var(--text-muted);">@bl.NhanVien?.MaNhanVien</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="nv-dept-badge">@bl.NhanVien?.PhongBan?.TenPhongBan</span>
+                            </td>
+                            <td style="font-size:13px;color:var(--text-secondary);font-weight:600;">
+                                @bl.LuongCoBan.ToString("N0") ₫
+                            </td>
+                            <td style="font-size:13px;color:var(--danger);font-weight:600;">
+                                −@bl.BHXH.ToString("N0") ₫
+                            </td>
+                            <td style="font-size:13px;color:var(--warning);font-weight:600;">
+                                −@bl.ThueTNCN.ToString("N0") ₫
+                            </td>
+                            <td>
+                                <span class="nv-salary" style="font-size:14px;">
+                                    @bl.ThucLinh.ToString("N0") ₫
+                                </span>
+                            </td>
+                            <td>
+                                <span class="bl-badge @TrangThaiClass(bl.TrangThai)">
+                                    @TrangThaiText(bl.TrangThai)
+                                </span>
+                            </td>
+                            <td>
+                                <div style="display:flex;align-items:center;justify-content:center;gap:2px;">
+                                    <a asp-action="Detail" asp-route-id="@bl.BangLuongId"
+                                       class="nv-action-btn" data-tooltip="Xem chi tiết"
+                                       style="color:var(--info);">
+                                        <i data-lucide="eye" style="width:15px;height:15px;"></i>
+                                    </a>
+                                    @if (bl.TrangThai == TrangThaiBangLuong.ChoDuyet)
+                                    {
+                                        <form asp-action="Duyet" asp-route-id="@bl.BangLuongId"
+                                              method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="nv-action-btn"
+                                                    data-tooltip="Duyệt"
+                                                    style="color:var(--success);border:none;background:none;cursor:pointer;padding:6px;">
+                                                <i data-lucide="check" style="width:15px;height:15px;"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    @if (bl.TrangThai == TrangThaiBangLuong.DaDuyet)
+                                    {
+                                        <form asp-action="HuyDuyet" asp-route-id="@bl.BangLuongId"
+                                              method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="nv-action-btn"
+                                                    data-tooltip="Huỷ duyệt"
+                                                    style="color:var(--warning);border:none;background:none;cursor:pointer;padding:6px;">
+                                                <i data-lucide="undo" style="width:15px;height:15px;"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

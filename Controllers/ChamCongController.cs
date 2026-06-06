@@ -4,9 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using SalaryManagementApp.Data;
 using SalaryManagementApp.Models;
 using SalaryManagementApp.Models.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SalaryManagementApp.Controllers
 {
+
     public class ChamCongController : Controller
     {
         private readonly SalaryDbContext _db;

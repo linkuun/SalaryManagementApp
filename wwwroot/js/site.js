@@ -497,3 +497,169 @@ window.App = {
     SidebarCollapse,
     DropdownManager,
 };
+
+// ===NUT LUU NGAY CHAM CONG NHANH TRONG BANG CHAM CONG===
+
+(function () {
+    const cycle = ['NgayLam', 'NgayPhep', 'NgayNghi', 'LeTet', 'none'];
+    const labels  = { NgayLam:'✓', NgayPhep:'P', NgayNghi:'K', LeTet:'V', none:'' };
+    const classes = {
+        NgayLam:  'cc-cell cc-lam',
+        NgayPhep: 'cc-cell cc-phep',
+        NgayNghi: 'cc-cell cc-khongluong',
+        LeTet:    'cc-cell cc-vang',
+        none:     'cc-cell cc-empty',
+    };
+
+    // Lưu state gốc khi load trang
+    const originalState = {};
+    document.querySelectorAll('.cc-cell').forEach(cell => {
+        originalState[`${cell.dataset.nvId}_${cell.dataset.ngay}`] = cell.dataset.loai || 'none';
+    });
+
+    // Theo dõi thay đổi
+    const pendingChanges = {}; // key: "nvId_ngay", value: loai mới
+
+    const saveBar  = document.getElementById('saveBar');
+    const btnLuu   = document.getElementById('btnLuuTatCa');
+    const btnHoanTac = document.getElementById('btnHoanTac');
+
+    function checkHasChanges() {
+        return Object.keys(pendingChanges).length > 0;
+    }
+
+    function updateSaveBar() {
+        if (saveBar) saveBar.style.display = checkHasChanges() ? 'flex' : 'none';
+    }
+
+    function updateSums(nvId) {
+        const cells = document.querySelectorAll(`.cc-cell[data-nv-id="${nvId}"]`);
+        let cong = 0, phep = 0, kl = 0, vang = 0;
+        cells.forEach(c => {
+            const l = c.dataset.loai;
+            if (l === 'NgayLam')  cong++;
+            if (l === 'NgayPhep') phep++;
+            if (l === 'NgayNghi') kl++;
+            if (l === 'LeTet')    vang++;
+        });
+        const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        set(`sum_cong_${nvId}`,  cong);
+        set(`sum_phep_${nvId}`,  phep);
+        set(`sum_kl_${nvId}`,    kl);
+        set(`sum_vang_${nvId}`,  vang);
+    }
+
+    // Click ô — chỉ đổi UI + ghi vào pendingChanges
+    document.querySelectorAll('.cc-cell').forEach(cell => {
+        cell.addEventListener('click', function () {
+            const cur  = this.dataset.loai || 'none';
+            const next = cycle[(cycle.indexOf(cur) + 1) % cycle.length];
+            const key  = `${this.dataset.nvId}_${this.dataset.ngay}`;
+
+            this.className    = classes[next];
+            this.textContent  = labels[next];
+            this.dataset.loai = next;
+
+            // Nếu quay về đúng state gốc thì xoá khỏi pending
+            if (next === originalState[key]) {
+                delete pendingChanges[key];
+            } else {
+                pendingChanges[key] = {
+                    nvId:  this.dataset.nvId,
+                    ngay:  this.dataset.ngay,
+                    thang: this.dataset.thang,
+                    nam:   this.dataset.nam,
+                    loai:  next,
+                };
+            }
+
+            updateSums(this.dataset.nvId);
+            updateSaveBar();
+        });
+    });
+
+    // Hoàn tác — khôi phục toàn bộ về state gốc
+    btnHoanTac?.addEventListener('click', function () {
+        Object.keys(pendingChanges).forEach(key => {
+            const [nvId, ngay] = key.split('_');
+            const cell = document.querySelector(`.cc-cell[data-nv-id="${nvId}"][data-ngay="${ngay}"]`);
+            if (!cell) return;
+            const orig = originalState[key];
+            cell.className    = classes[orig];
+            cell.textContent  = labels[orig];
+            cell.dataset.loai = orig;
+            updateSums(nvId);
+        });
+
+        // Xoá hết pending
+        Object.keys(pendingChanges).forEach(k => delete pendingChanges[k]);
+        updateSaveBar();
+    });
+
+    // Lưu tất cả thay đổi
+    btnLuu?.addEventListener('click', async function () {
+        const changes = Object.values(pendingChanges);
+        if (!changes.length) return;
+
+        btnLuu.disabled  = true;
+        btnLuu.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px;"></span> Đang lưu...';
+
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        let allOk = true;
+
+        for (const ch of changes) {
+            try {
+                const res = await fetch('/ChamCong/LuuNhanh', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': token || '',
+                    },
+                    body: new URLSearchParams({
+                        nhanVienId: ch.nvId,
+                        ngay:  ch.ngay,
+                        thang: ch.thang,
+                        nam:   ch.nam,
+                        loai:  ch.loai,
+                    }),
+                });
+                if (res.ok) {
+                    // Cập nhật state gốc sau khi lưu thành công
+                    originalState[`${ch.nvId}_${ch.ngay}`] = ch.loai;
+                    delete pendingChanges[`${ch.nvId}_${ch.ngay}`];
+                } else {
+                    allOk = false;
+                }
+            } catch {
+                allOk = false;
+            }
+        }
+
+        if (allOk) {
+            btnLuu.innerHTML = '<i data-lucide="check-circle" style="width:14px;height:14px;"></i> Đã lưu!';
+            btnLuu.style.background = 'linear-gradient(135deg,#10B981,#059669)';
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            setTimeout(() => {
+                btnLuu.disabled  = false;
+                btnLuu.innerHTML = '<i data-lucide="save" style="width:14px;height:14px;"></i> Lưu tất cả thay đổi';
+                btnLuu.style.background = '';
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+                updateSaveBar();
+            }, 1500);
+        } else {
+            btnLuu.innerHTML = '❌ Có lỗi — thử lại';
+            btnLuu.disabled  = false;
+            App.Toast.error('Một số thay đổi chưa được lưu. Vui lòng thử lại.');
+        }
+    });
+
+    // Cảnh báo khi rời trang có thay đổi chưa lưu
+    window.addEventListener('beforeunload', e => {
+        if (checkHasChanges() && window.location.pathname.toLowerCase().includes('chamcong')) {
+            e.preventDefault();
+            e.returnValue = 'Bạn có thay đổi chưa lưu. Bạn có chắc muốn rời trang?';
+        }
+    });
+})();
+

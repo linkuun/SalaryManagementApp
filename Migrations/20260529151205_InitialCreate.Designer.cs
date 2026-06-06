@@ -12,7 +12,7 @@ using SalaryManagementApp.Data;
 namespace SalaryManagementApp.Migrations
 {
     [DbContext(typeof(SalaryDbContext))]
-    [Migration("20260525071816_InitialCreate")]
+    [Migration("20260529151205_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -110,6 +110,50 @@ namespace SalaryManagementApp.Migrations
                     b.ToTable("ChamCongs");
                 });
 
+            modelBuilder.Entity("SalaryManagementApp.Models.NguoiDung", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AnhDaiDien")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HoTen")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("MatKhau")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("NgayTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SoDienThoai")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TenDangNhap")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("VaiTro")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("NguoiDungs");
+                });
+
             modelBuilder.Entity("SalaryManagementApp.Models.NhanVien", b =>
                 {
                     b.Property<int>("NhanVienId")
@@ -166,6 +210,12 @@ namespace SalaryManagementApp.Migrations
 
                     b.HasKey("NhanVienId");
 
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("MaNhanVien")
+                        .IsUnique();
+
                     b.HasIndex("PhongBanId");
 
                     b.ToTable("NhanViens");
@@ -220,7 +270,7 @@ namespace SalaryManagementApp.Migrations
                         new
                         {
                             PhongBanId = 4,
-                            MoTa = "Phòng kinh doanh & marketing",
+                            MoTa = "Phòng kinh doanh",
                             NgayThanhLap = new DateTime(2020, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified),
                             TenPhongBan = "Kinh Doanh"
                         });
@@ -295,17 +345,12 @@ namespace SalaryManagementApp.Migrations
             modelBuilder.Entity("SalaryManagementApp.Models.PhuCap", b =>
                 {
                     b.HasOne("SalaryManagementApp.Models.BangLuong", "BangLuong")
-                        .WithMany("PhuCaps")
+                        .WithMany()
                         .HasForeignKey("BangLuongId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("BangLuong");
-                });
-
-            modelBuilder.Entity("SalaryManagementApp.Models.BangLuong", b =>
-                {
-                    b.Navigation("PhuCaps");
                 });
 
             modelBuilder.Entity("SalaryManagementApp.Models.NhanVien", b =>

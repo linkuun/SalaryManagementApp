@@ -4,9 +4,11 @@ using Microsoft.EntityFrameworkCore;
 using SalaryManagementApp.Data;
 using SalaryManagementApp.Models;
 using SalaryManagementApp.Models.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SalaryManagementApp.Controllers
 {
+
     public class NhanVienController : Controller
     {
         private readonly SalaryDbContext _db;
@@ -75,19 +77,6 @@ namespace SalaryManagementApp.Controllers
             return View(vm);
         }
 
-        // ── CHI TIẾT ─────────────────────────────────────────
-        public async Task<IActionResult> Detail(int id)
-        {
-            var nv = await _db.NhanViens
-                .Include(x => x.PhongBan)
-                .Include(x => x.BangLuongs.OrderByDescending(b => b.Nam).ThenByDescending(b => b.Thang).Take(6))
-                .Include(x => x.ChamCongs.OrderByDescending(c => c.Ngay).Take(10))
-                .FirstOrDefaultAsync(x => x.NhanVienId == id);
-
-            if (nv == null) return NotFound();
-            return View(nv);
-        }
-
         // ── THÊM MỚI ─────────────────────────────────────────
         public async Task<IActionResult> Create()
         {
@@ -138,7 +127,7 @@ namespace SalaryManagementApp.Controllers
             _db.NhanViens.Add(nv);
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã thêm nhân viên <strong>{nv.HoTen}</strong> ({nv.MaNhanVien}) thành công!";
+            TempData["Success"] = $"Đã thêm nhân viên {nv.HoTen} ({nv.MaNhanVien}) thành công!";
             return RedirectToAction(nameof(Index));
         }
 
@@ -203,7 +192,7 @@ namespace SalaryManagementApp.Controllers
 
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã cập nhật thông tin <strong>{nv.HoTen}</strong> thành công!";
+            TempData["Success"] = $"Đã cập nhật thông tin {nv.HoTen} thành công!";
             return RedirectToAction(nameof(Index));
         }
 
@@ -219,14 +208,14 @@ namespace SalaryManagementApp.Controllers
             var coBangLuong = await _db.BangLuongs.AnyAsync(x => x.NhanVienId == id);
             if (coBangLuong)
             {
-                TempData["Error"] = $"Không thể xoá <strong>{nv.HoTen}</strong> vì đã có dữ liệu bảng lương liên quan.";
+                TempData["Error"] = $"Không thể xoá {nv.HoTen} vì đã có dữ liệu bảng lương liên quan.";
                 return RedirectToAction(nameof(Index));
             }
 
             _db.NhanViens.Remove(nv);
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã xoá nhân viên <strong>{nv.HoTen}</strong> thành công!";
+            TempData["Success"] = $"Đã xoá nhân viên {nv.HoTen} thành công!";
             return RedirectToAction(nameof(Index));
         }
 
@@ -250,6 +239,50 @@ namespace SalaryManagementApp.Controllers
                 return $"NV{(num + 1):D4}";
 
             return $"NV{(await _db.NhanViens.CountAsync() + 1):D4}";
+        }
+
+        // ── API: Tìm kiếm nhanh cho navbar ────────────────────
+        [HttpGet]
+        public async Task<IActionResult> TimKiem(string q)
+        {
+            if (string.IsNullOrWhiteSpace(q))
+                return Json(new List<object>());
+
+            var grads = new[]
+            {
+                "linear-gradient(135deg,#6C63FF,#7C3AED)",
+                "linear-gradient(135deg,#0D9488,#14B8A6)",
+                "linear-gradient(135deg,#D97706,#F59E0B)",
+                "linear-gradient(135deg,#E11D48,#F43F5E)",
+                "linear-gradient(135deg,#4F46E5,#6C63FF)",
+            };
+
+            var list = await _db.NhanViens
+                .Include(x => x.PhongBan)
+                .Where(x => x.TrangThai && (
+                    x.HoTen.Contains(q) ||
+                    x.MaNhanVien.Contains(q) ||
+                    x.Email.Contains(q) ||
+                    (x.SoDienThoai != null && x.SoDienThoai.Contains(q))
+                ))
+                .OrderBy(x => x.HoTen)
+                .Take(6)
+                .ToListAsync();
+
+            var data = list.Select((x, i) => new
+            {
+                id = x.NhanVienId,
+                hoTen = x.HoTen,
+                maNV = x.MaNhanVien,
+                phongBan = x.PhongBan?.TenPhongBan ?? "--",
+                initials = string.Join("", x.HoTen.Split(' ')
+                    .Where(w => w.Length > 0)
+                    .TakeLast(2)
+                    .Select(w => w.Substring(0, 1).ToUpper())),
+                gradient = grads[i % grads.Length]
+            });
+
+            return Json(data);
         }
     }
 }

@@ -52,6 +52,5 @@ namespace SalaryManagementApp.Models
         public int NhanVienId { get; set; }
         public NhanVien? NhanVien { get; set; }
 
-        public ICollection<PhuCap> PhuCaps { get; set; } = new List<PhuCap>();
     }
 }

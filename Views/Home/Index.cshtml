@@ -133,7 +133,8 @@
         <div class="stat-card-value">
             @if (Model.TongLuongThang > 0)
             {
-                @((Model.TongLuongThang / 1_000_000_000m).ToString("0.##") + " tỷ ₫")
+                @* @((Model.TongLuongThang / 1_000_000_000m).ToString("0.##") + " tỷ ₫") *@
+                @(Model.TongLuongThang.ToString("N0") + " ₫")
             }
             else
             {
@@ -360,7 +361,7 @@
      SCRIPTS — ApexCharts
 ═══════════════════════════════════════════════════ -->
 @section Scripts {
-<script src="https://cdn.jsdelivr.net/npm/apexcharts@latest/dist/apexcharts.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 <script>
 (function () {
     const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
@@ -372,7 +373,7 @@
 
     // ── Biểu đồ CỘT: Lương theo tháng ──────────────────────
     const luongData   = [@luongValues];
-    const luongLabels = [@luongLabels];
+    const luongLabels = [@Html.Raw(luongLabels)];
 
     const chartCol = new ApexCharts(document.getElementById('chartLuongThang'), {
         series: [{ name: 'Quỹ lương (triệu)', data: luongData }],
@@ -437,7 +438,7 @@
 
     // ── Biểu đồ DONUT: Phòng ban ────────────────────────────
     const phongData   = [@phongValues];
-    const phongLabels = [@phongLabels];
+    const phongLabels = [@Html.Raw(phongLabels)];
 
     const chartDonut = new ApexCharts(document.getElementById('chartPhongBan'), {
         series: phongData,
@@ -521,5 +522,6 @@
             });
         }, 300);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+})();
 </script>
 }

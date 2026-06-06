@@ -1,0 +1,173 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "Đăng nhập";
+}
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Đăng nhập — AOF Salary</title>
+    <script>
+        (function() {
+            var t = localStorage.getItem('salary-app-theme');
+            if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" href="~/images/logo.jpg" type="image/jpeg" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <link rel="stylesheet" href="~/css/auth.css" />
+</head>
+<body class="auth-body">
+
+<div class="auth-left">
+    <div class="auth-brand">
+        <div class="auth-logo-wrap">
+            <img src="/images/logo.jpg" alt="AOF"
+                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" />
+            <span class="auth-logo-fallback">AOF</span>
+        </div>
+        <div class="auth-brand-text">
+            <div class="auth-brand-title">
+                <span class="auth-aof">AOF</span><span class="auth-salary"> SALARY</span>
+            </div>
+            <div class="auth-brand-divider"></div>
+            <span class="auth-brand-sub">Payroll Management</span>
+        </div>
+    </div>
+
+    <h1 class="auth-headline">
+        Quản lý lương<br>
+        <span class="auth-headline-accent">thông minh & hiệu quả</span>
+    </h1>
+    <p class="auth-desc">
+        Hệ thống quản lý lương nhân viên tự động hoá — từ chấm công,
+        tính thuế TNCN đến lập bảng lương và phê duyệt thanh toán.
+    </p>
+
+    <div class="auth-features">
+        <div class="auth-feature-item">
+            <div class="auth-feature-icon">
+                <i data-lucide="users" style="width:16px;height:16px;stroke:#6EE7B7;fill:none;"></i>
+            </div>
+            Quản lý nhân viên đa phòng ban
+        </div>
+        <div class="auth-feature-item">
+            <div class="auth-feature-icon">
+                <i data-lucide="calculator" style="width:16px;height:16px;stroke:#A5B4FC;fill:none;"></i>
+            </div>
+            Tự động tính BHXH & thuế TNCN lũy tiến
+        </div>
+        <div class="auth-feature-item">
+            <div class="auth-feature-icon">
+                <i data-lucide="check-circle" style="width:16px;height:16px;stroke:#FCD34D;fill:none;"></i>
+            </div>
+            Duyệt bảng lương & thanh toán 1 click
+        </div>
+    </div>
+</div>
+
+<div class="auth-right">
+    <div class="auth-card">
+        <h2 class="auth-card-title">Đăng nhập</h2>
+        <p class="auth-card-sub">Nhập thông tin để truy cập hệ thống</p>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="auth-alert auth-alert-success">
+                <i data-lucide="check-circle" style="width:16px;height:16px;flex-shrink:0;"></i>
+                @TempData["Success"]
+            </div>
+        }
+
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="auth-alert auth-alert-error">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="flex-shrink:0;">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+
+                <div class="auth-alert-content">
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <div>@error.ErrorMessage</div>
+                    }
+                </div>
+            </div>
+        }
+
+        <form asp-action="DangNhap" method="post">
+            @Html.AntiForgeryToken()
+
+            <div class="auth-form-group">
+                <label class="auth-label">Tên đăng nhập</label>
+                <div class="auth-input-wrap">
+                    <i data-lucide="user" class="auth-input-icon"></i>
+                    <input type="text" name="tenDangNhap" class="auth-input"
+                           placeholder="Nhập tên đăng nhập..." autocomplete="username" required />
+                </div>
+            </div>
+
+            <div class="auth-form-group">
+                <label class="auth-label">Mật khẩu</label>
+                <div class="auth-input-wrap">
+                    <i data-lucide="lock" class="auth-input-icon"></i>
+                    <input type="password" name="matKhau" id="pwInput" class="auth-input"
+                           placeholder="Nhập mật khẩu..." autocomplete="current-password" required />
+                    <button type="button" class="auth-show-pw" onclick="togglePw()">
+                        <i data-lucide="eye" id="eyeIcon" style="width:16px;height:16px;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="auth-remember-row">
+                <label style="display:flex;align-items:center;gap:7px;cursor:pointer;">
+                    <input type="checkbox" name="ghiNho" style="accent-color:#6C63FF;width:15px;height:15px;" />
+                    Ghi nhớ đăng nhập
+                </label>
+            </div>
+
+            <button type="submit" class="auth-btn-primary">
+                <i data-lucide="log-in" style="width:17px;height:17px;"></i>
+                Đăng nhập
+            </button>
+        </form>
+
+        <div class="auth-divider"><span>hoặc</span></div>
+
+        <a asp-action="DangKy" class="auth-btn-outline">
+            <i data-lucide="user-plus" style="width:16px;height:16px;"></i>
+            Tạo tài khoản mới
+        </a>
+
+        <div class="auth-hint">
+            Tài khoản mặc định: <strong>admin</strong> / <strong>123456</strong>
+        </div>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+    function togglePw() {
+        const inp  = document.getElementById('pwInput');
+        const icon = document.getElementById('eyeIcon');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+        icon.setAttribute('data-lucide', inp.type === 'password' ? 'eye' : 'eye-off');
+        lucide.createIcons();
+    }
+</script>
+</body>
+</html>

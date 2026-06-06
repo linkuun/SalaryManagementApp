@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SalaryManagementApp.Data;
 using SalaryManagementApp.Models;
 using SalaryManagementApp.Models.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 
 namespace SalaryManagementApp.Controllers
 {
@@ -80,7 +81,7 @@ namespace SalaryManagementApp.Controllers
             _db.PhongBans.Add(pb);
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã thêm phòng ban <strong>{pb.TenPhongBan}</strong> thành công!";
+            TempData["Success"] = $"Đã thêm phòng ban {pb.TenPhongBan} thành công!";
             return RedirectToAction(nameof(Index));
         }
 
@@ -122,7 +123,7 @@ namespace SalaryManagementApp.Controllers
 
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã cập nhật phòng ban <strong>{pb.TenPhongBan}</strong> thành công!";
+            TempData["Success"] = $"Đã cập nhật phòng ban {pb.TenPhongBan} thành công!";
             return RedirectToAction(nameof(Index));
         }
 
@@ -139,14 +140,14 @@ namespace SalaryManagementApp.Controllers
 
             if (pb.NhanViens.Any())
             {
-                TempData["Error"] = $"Không thể xoá <strong>{pb.TenPhongBan}</strong> vì còn <strong>{pb.NhanViens.Count} nhân viên</strong> đang thuộc phòng này.";
+                TempData["Error"] = $"Không thể xoá {pb.TenPhongBan} vì còn {pb.NhanViens.Count} nhân viên đang thuộc phòng này.";
                 return RedirectToAction(nameof(Index));
             }
 
             _db.PhongBans.Remove(pb);
             await _db.SaveChangesAsync();
 
-            TempData["Success"] = $"Đã xoá phòng ban <strong>{pb.TenPhongBan}</strong> thành công!";
+            TempData["Success"] = $"Đã xoá phòng ban {pb.TenPhongBan} thành công!";
             return RedirectToAction(nameof(Index));
         }
     }

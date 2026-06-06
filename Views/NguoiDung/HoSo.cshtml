@@ -1,0 +1,525 @@
+@model SalaryManagementApp.Models.NguoiDung
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân";
+    var initials = string.Join("",
+        Model.HoTen.Split(' ').Where(w => w.Length > 0).TakeLast(2)
+             .Select(w => w[0].ToString().ToUpper()));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/auth.css" asp-append-version="true" />
+    <style>
+        /* Crop modal */
+        .crop-overlay {
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.75);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+            animation: fadeIn 0.2s ease;
+        }
+        .crop-overlay.show { display: flex; }
+
+        .crop-modal {
+            background: var(--bg-card);
+            border-radius: var(--border-radius-lg);
+            padding: 28px;
+            width: 420px;
+            max-width: 95vw;
+            box-shadow: var(--shadow-lg);
+            animation: fadeInUp 0.25s ease;
+        }
+
+        .crop-modal-title {
+            font-size: 17px; font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .crop-modal-sub {
+            font-size: 13px; color: var(--text-muted);
+            margin-bottom: 18px;
+        }
+
+        .crop-canvas-wrap {
+            position: relative;
+            width: 320px; height: 320px;
+            margin: 0 auto 20px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: var(--bg-body);
+            border: 3px solid var(--primary);
+            box-shadow: 0 0 0 6px var(--primary-light);
+            cursor: grab;
+        }
+
+        .crop-canvas-wrap:active { cursor: grabbing; }
+
+        #cropCanvas {
+            position: absolute;
+            top: 0; left: 0;
+            border-radius: 50%;
+        }
+
+        .crop-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .crop-slider-label {
+            font-size: 12px; font-weight: 600;
+            color: var(--text-muted);
+            display: flex; justify-content: space-between;
+        }
+
+        .crop-slider {
+            width: 100%; height: 4px;
+            -webkit-appearance: none;
+            border-radius: 4px;
+            background: var(--border);
+            outline: none;
+            cursor: pointer;
+        }
+
+        .crop-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .crop-actions {
+            display: flex; gap: 10px;
+        }
+    </style>
+}
+
+<!-- ── CROP AVATAR MODAL ──────────────────────────────────── -->
+<div class="crop-overlay" id="cropOverlay">
+    <div class="crop-modal">
+        <div class="crop-modal-title">Chỉnh sửa ảnh đại diện</div>
+        <div class="crop-modal-sub">Kéo để di chuyển · Dùng thanh trượt để zoom</div>
+
+        <div class="crop-canvas-wrap" id="cropWrap">
+            <canvas id="cropCanvas" width="320" height="320"></canvas>
+        </div>
+
+        <div class="crop-controls">
+            <div class="crop-slider-label">
+                <span>Thu phóng</span>
+                <span id="zoomLabel">100%</span>
+            </div>
+            <input type="range" class="crop-slider" id="zoomSlider"
+                   min="0.5" max="3" step="0.01" value="1" />
+            <div class="crop-slider-label">
+                <span>Xoay</span>
+                <span id="rotateLabel">0°</span>
+            </div>
+            <input type="range" class="crop-slider" id="rotateSlider"
+                   min="-180" max="180" step="1" value="0" />
+        </div>
+
+        <div class="crop-actions">
+            <button type="button" class="btn btn-primary w-100" onclick="applyCrop()">
+                <i data-lucide="check" style="width:16px;height:16px;"></i>
+                Áp dụng
+            </button>
+            <button type="button" class="btn btn-outline" onclick="closeCrop()" style="flex-shrink:0;">
+                Huỷ
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ── PAGE HEADER ────────────────────────────────────────── -->
+<div class="page-header fade-in">
+    <div class="page-header-left">
+        <h1>Hồ sơ cá nhân</h1>
+        <p>Quản lý thông tin tài khoản của bạn</p>
+    </div>
+    <div class="page-header-right">
+        <a asp-action="DoiMatKhau" asp-controller="NguoiDung" class="btn btn-outline">
+            <i data-lucide="lock" style="width:15px;height:15px;"></i>
+            Đổi mật khẩu
+        </a>
+    </div>
+</div>
+
+<div class="profile-grid fade-in">
+
+    <!-- ── CỘT TRÁI: Avatar card ────────────────────────── -->
+    <div class="profile-avatar-card">
+
+        <!-- Avatar display -->
+        <div class="profile-avatar-wrap">
+            @if (!string.IsNullOrEmpty(Model.AnhDaiDien))
+            {
+                <img src="/images/avatars/@Model.AnhDaiDien" alt="Avatar"
+                     class="profile-avatar-img" id="avatarDisplay" />
+            }
+            else
+            {
+                <div class="profile-avatar-placeholder" id="avatarDisplay">
+                    @initials
+                </div>
+            }
+
+            <!-- Nút đổi ảnh -->
+            <label class="profile-avatar-change" for="rawFileInput" title="Đổi ảnh đại diện">
+                <i data-lucide="camera" style="width:15px;height:15px;stroke:white;fill:none;"></i>
+            </label>
+        </div>
+
+        <!-- Input file ẩn -->
+        <input type="file" id="rawFileInput" accept=".jpg,.jpeg,.png,.webp"
+               style="display:none;" onchange="openCrop(this)" />
+
+        <!-- Input ẩn chứa base64 sau khi crop -->
+        <input type="hidden" id="croppedDataInput" name="croppedData" />
+
+        <div class="profile-avatar-info">
+            <div class="profile-name" id="displayName">@Model.HoTen</div>
+            <div class="profile-role">
+                <span class="badge badge-purple">@Model.VaiTro</span>
+            </div>
+            <div class="profile-meta">
+                <i data-lucide="calendar" style="width:13px;height:13px;stroke:var(--text-muted);fill:none;"></i>
+                Tham gia @Model.NgayTao.ToString("dd/MM/yyyy")
+            </div>
+            <div class="profile-meta">
+                <i data-lucide="at-sign" style="width:13px;height:13px;stroke:var(--text-muted);fill:none;"></i>
+                @Model.TenDangNhap
+            </div>
+        </div>
+
+        <div class="profile-change-btn-wrap">
+            <label for="rawFileInput" class="btn btn-outline w-100"
+                   style="cursor:pointer;justify-content:center;">
+                <i data-lucide="image" style="width:15px;height:15px;"></i>
+                Thay ảnh đại diện
+            </label>
+            <div class="profile-hint">
+                JPG, PNG, WEBP · Tối đa 5MB<br>
+                Ảnh sẽ được crop thành hình tròn
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ── CỘT PHẢI: Form thông tin ─────────────────────── -->
+    <div class="card">
+        <div class="card-header">
+            <div class="card-title">
+                <i data-lucide="user" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                Thông tin cá nhân
+            </div>
+            <span style="font-size:12px;color:var(--text-muted);">
+                * Bắt buộc điền
+            </span>
+        </div>
+        <div class="card-body">
+
+            <form asp-action="HoSo" asp-controller="NguoiDung"
+                method="post" id="profileForm">
+                @Html.AntiForgeryToken()
+
+                <!-- Tên đăng nhập (readonly) -->
+                <div class="form-group">
+                    <label class="form-label">Tên đăng nhập</label>
+                    <div style="position:relative;">
+                        <i data-lucide="at-sign" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-muted);fill:none;pointer-events:none;"></i>
+                        <input type="text" value="@Model.TenDangNhap" class="form-control"
+                               style="padding-left:38px;opacity:0.6;cursor:not-allowed;"
+                               readonly disabled />
+                    </div>
+                    <small style="font-size:11px;color:var(--text-muted);margin-top:4px;display:block;">
+                        <i data-lucide="info" style="width:11px;height:11px;display:inline;vertical-align:middle;"></i>
+                        Tên đăng nhập không thể thay đổi
+                    </small>
+                </div>
+
+                <!-- Họ tên + SĐT -->
+                <div class="nv-form-row">
+                    <div class="form-group">
+                        <label asp-for="HoTen" class="form-label">
+                            Họ và tên <span class="required-star">*</span>
+                        </label>
+                        <div style="position:relative;">
+                            <i data-lucide="user" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-muted);fill:none;pointer-events:none;"></i>
+                            <input asp-for="HoTen" class="form-control"
+                                   style="padding-left:38px;"
+                                   placeholder="Nguyễn Văn A"
+                                   oninput="document.getElementById('displayName').textContent=this.value" />
+                        </div>
+                        <span asp-validation-for="HoTen" class="field-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label asp-for="SoDienThoai" class="form-label">Số điện thoại</label>
+                        <div style="position:relative;">
+                            <i data-lucide="smartphone" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-muted);fill:none;pointer-events:none;"></i>
+                            <input asp-for="SoDienThoai" type="tel" class="form-control"
+                                   style="padding-left:38px;"
+                                   placeholder="0901 234 567" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Email -->
+                <div class="form-group">
+                    <label asp-for="Email" class="form-label">
+                        Email <span class="required-star">*</span>
+                    </label>
+                    <div style="position:relative;">
+                        <i data-lucide="mail" style="position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-muted);fill:none;pointer-events:none;"></i>
+                        <input asp-for="Email" type="email" class="form-control"
+                               style="padding-left:38px;"
+                               placeholder="example@aofcompany.vn" />
+                    </div>
+                    <span asp-validation-for="Email" class="field-error"></span>
+                </div>
+
+                <!-- Nút lưu -->
+                <div style="display:flex;gap:12px;margin-top:20px;">
+                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                        <i data-lucide="save" style="width:17px;height:17px;"></i>
+                        Lưu thay đổi
+                    </button>
+                    <a asp-action="DoiMatKhau" asp-controller="NguoiDung"
+                       class="btn btn-outline btn-lg" style="flex-shrink:0;white-space:nowrap;">
+                        <i data-lucide="lock" style="width:16px;height:16px;"></i>
+                        Đổi mật khẩu
+                    </a>
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+<script>
+// ══════════════════════════════════════════════════════════
+//  CROP AVATAR — Canvas-based circular crop
+// ══════════════════════════════════════════════════════════
+let cropImg   = new Image();
+let offsetX   = 0, offsetY = 0;
+let isDragging = false, startX = 0, startY = 0;
+let zoom      = 1, rotation = 0;
+
+const canvas      = document.getElementById('cropCanvas');
+const ctx         = canvas.getContext('2d');
+const zoomSlider  = document.getElementById('zoomSlider');
+const rotSlider   = document.getElementById('rotateSlider');
+
+function openCrop(input) {
+    if (!input.files?.length) return;
+    const file = input.files[0];
+
+    if (file.size > 5 * 1024 * 1024) {
+        App.Toast.error('Ảnh không được vượt quá 5MB!');
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = e => {
+        cropImg.onload = () => {
+            // Reset state
+            zoom = 1; rotation = 0; offsetX = 0; offsetY = 0;
+            zoomSlider.value = 1; rotSlider.value = 0;
+            document.getElementById('zoomLabel').textContent = '100%';
+            document.getElementById('rotateLabel').textContent = '0°';
+            drawCrop();
+            document.getElementById('cropOverlay').classList.add('show');
+        };
+        cropImg.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+    // Reset input để cho phép chọn lại cùng file
+    input.value = '';
+}
+
+function getMinZoom() {
+    const size = canvas.width;
+    return Math.max(size / cropImg.width, size / cropImg.height);
+}
+
+function clampOffset() {
+    // Giới hạn offset sao cho ảnh luôn fill đầy canvas, không bao giờ lộ vùng đen
+    const size = canvas.width;
+    const effectiveZoom = getMinZoom() * zoom;
+    const scaledW = cropImg.width  * effectiveZoom;
+    const scaledH = cropImg.height * effectiveZoom;
+    const maxX = Math.max(0, (scaledW - size) / 2);
+    const maxY = Math.max(0, (scaledH - size) / 2);
+    offsetX = Math.min(maxX, Math.max(-maxX, offsetX));
+    offsetY = Math.min(maxY, Math.max(-maxY, offsetY));
+}
+
+function drawCrop() {
+    const size = canvas.width;
+    clampOffset();
+    ctx.clearRect(0, 0, size, size);
+    ctx.save();
+    ctx.translate(size/2 + offsetX, size/2 + offsetY);
+    ctx.rotate(rotation * Math.PI / 180);
+    const effectiveZoom = getMinZoom() * zoom;
+    ctx.scale(effectiveZoom, effectiveZoom);
+    ctx.drawImage(cropImg, -cropImg.width/2, -cropImg.height/2);
+    ctx.restore();
+}
+
+// Zoom slider — min=1 đảm bảo luôn fill đầy, không bao giờ có vùng đen
+zoomSlider.min = 1; zoomSlider.max = 3; zoomSlider.value = 1;
+zoomSlider.addEventListener('input', function() {
+    zoom = parseFloat(this.value);
+    document.getElementById('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+    drawCrop();
+});
+
+// Rotate slider
+rotSlider.addEventListener('input', function() {
+    rotation = parseInt(this.value);
+    document.getElementById('rotateLabel').textContent = rotation + '°';
+    drawCrop();
+});
+
+// Drag to pan
+canvas.addEventListener('mousedown', e => {
+    isDragging = true;
+    startX = e.clientX - offsetX;
+    startY = e.clientY - offsetY;
+    canvas.style.cursor = 'grabbing';
+});
+
+window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    offsetX = e.clientX - startX;
+    offsetY = e.clientY - startY;
+    drawCrop();
+});
+
+window.addEventListener('mouseup', () => {
+    isDragging = false;
+    canvas.style.cursor = 'grab';
+});
+
+// Touch support (mobile)
+canvas.addEventListener('touchstart', e => {
+    const t = e.touches[0];
+    isDragging = true;
+    startX = t.clientX - offsetX;
+    startY = t.clientY - offsetY;
+});
+
+canvas.addEventListener('touchmove', e => {
+    e.preventDefault();
+    if (!isDragging) return;
+    const t = e.touches[0];
+    offsetX = t.clientX - startX;
+    offsetY = t.clientY - startY;
+    drawCrop();
+}, { passive: false });
+
+canvas.addEventListener('touchend', () => isDragging = false);
+
+// Scroll to zoom
+canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom = Math.min(3, Math.max(0.5, zoom - e.deltaY * 0.001));
+    zoomSlider.value = zoom;
+    document.getElementById('zoomLabel').textContent = Math.round(zoom * 100) + '%';
+    drawCrop();
+}, { passive: false });
+
+function applyCrop() {
+    const out = document.createElement('canvas');
+    out.width = out.height = 300;
+    const octx = out.getContext('2d');
+
+    octx.beginPath();
+    octx.arc(150, 150, 150, 0, Math.PI * 2);
+    octx.closePath();
+    octx.clip();
+    octx.drawImage(canvas, 0, 0, 320, 320, 0, 0, 300, 300);
+
+    const dataUrl = out.toDataURL('image/jpeg', 0.75);
+
+    // Cập nhật preview trang hồ sơ
+    const display = document.getElementById('avatarDisplay');
+    if (display) {
+        if (display.tagName === 'IMG') {
+            display.src = dataUrl;
+        } else {
+            // Là div placeholder — thay bằng img
+            const img = document.createElement('img');
+            img.src       = dataUrl;
+            img.className = 'profile-avatar-img';
+            img.id        = 'avatarDisplay';
+            display.replaceWith(img);
+        }
+    }
+
+    // Cập nhật sidebar + navbar avatar
+    // Dùng src thay vì innerHTML để không phá event listener
+    document.querySelectorAll('.user-avatar img').forEach(img => {
+        img.src = dataUrl;
+    });
+    document.querySelectorAll('.avatar.avatar-sm img').forEach(img => {
+        img.src = dataUrl;
+    });
+
+    // Nếu chưa có img (đang là text initials) thì tạo img mới chèn vào
+    // KHÔNG dùng innerHTML — tạo element rồi appendChild
+    document.querySelectorAll('.user-avatar, .avatar.avatar-sm').forEach(el => {
+        if (!el.querySelector('img')) {
+            const img = document.createElement('img');
+            img.src   = dataUrl;
+            img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;';
+            // Ẩn text node cũ (initials)
+            Array.from(el.childNodes).forEach(node => {
+                if (node.nodeType === Node.TEXT_NODE) node.textContent = '';
+            });
+            el.appendChild(img);
+        }
+    });
+
+    closeCrop();
+
+    // Upload ảnh AJAX ngay — không qua form submit
+    const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+    fetch('/NguoiDung/UploadAnh', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'RequestVerificationToken': token || '',
+        },
+        body: JSON.stringify({ imageData: dataUrl }),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            App.Toast.success('Ảnh đại diện đã được cập nhật!');
+        } else {
+            App.Toast.error('Lỗi: ' + (data.message || 'Thử lại!'));
+        }
+    })
+    .catch(() => App.Toast.error('Không thể upload ảnh!'));
+}
+
+function closeCrop() {
+    document.getElementById('cropOverlay').classList.remove('show');
+}
+
+// Click overlay để đóng
+document.getElementById('cropOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeCrop();
+});
+</script>
+}

@@ -83,7 +83,7 @@
                 </div>
 
                 <!-- Lọc phòng ban -->
-                <select name="phongBanId" class="nv-select" onchange="document.getElementById('filterForm').submit()">
+                <select name="phongBanId" class="nv-select" style="min-width:160px;max-width:200px;" onchange="document.getElementById('filterForm').submit()">
                     <option value="">Tất cả phòng ban</option>
                     @foreach (var pb in Model.PhongBans)
                     {
@@ -219,11 +219,6 @@
                             </td>
                             <td>
                                 <div style="display:flex;align-items:center;justify-content:center;gap:4px;">
-                                    <a asp-action="Detail" asp-route-id="@nv.NhanVienId"
-                                       class="nv-action-btn" data-tooltip="Xem chi tiết"
-                                       style="color:var(--info);">
-                                        <i data-lucide="eye" style="width:15px;height:15px;"></i>
-                                    </a>
                                     <a asp-action="Edit" asp-route-id="@nv.NhanVienId"
                                        class="nv-action-btn" data-tooltip="Chỉnh sửa"
                                        style="color:var(--primary);">

@@ -2,6 +2,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SalaryManagementApp.Data;
 using SalaryManagementApp.Models.ViewModels;
+using SalaryManagementApp.Models;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace SalaryManagementApp.Controllers
 {
@@ -16,6 +19,7 @@ namespace SalaryManagementApp.Controllers
 
         public async Task<IActionResult> Index()
         {
+            Console.WriteLine("HIT HOME INDEX");
             var now        = DateTime.Now;
             var thangNay   = now.Month;
             var namNay     = now.Year;
@@ -57,19 +61,69 @@ namespace SalaryManagementApp.Controllers
                 .OrderByDescending(x => x.SoNhanVien)
                 .ToListAsync();
 
+            var tongLuongThang = await _db.BangLuongs
+                .Where(x =>
+                    x.Thang == thangNay &&
+                    x.Nam == namNay &&
+                    x.TrangThai == TrangThaiBangLuong.DaThanhToan)
+                .SumAsync(x => (decimal?)x.ThucLinh) ?? 0;
+
+            var bangLuongChoDuyet = await _db.BangLuongs
+                .CountAsync(x => x.TrangThai == TrangThaiBangLuong.ChoDuyet);
+
+            var luongTheoThang = (await _db.BangLuongs
+                .Where(x => x.TrangThai == TrangThaiBangLuong.DaThanhToan)
+                .GroupBy(x => new { x.Nam, x.Thang })
+                .Select(g => new
+                {
+                    g.Key.Nam,
+                    g.Key.Thang,
+                    SoTien = g.Sum(x => x.ThucLinh)
+                })
+                .OrderBy(x => x.Nam)
+                .ThenBy(x => x.Thang)
+                .Take(6)
+                .ToListAsync())
+                .Select(x => new LuongThangItem
+                {
+                    Thang = $"{x.Thang}/{x.Nam}",
+                    SoTien = x.SoTien
+                })
+                .ToList();
+
+            var bangLuongCanDuyet = await _db.BangLuongs
+                .Include(x => x.NhanVien)
+                .ThenInclude(x => x.PhongBan)
+                .Where(x => x.TrangThai == TrangThaiBangLuong.ChoDuyet)
+                .OrderByDescending(x => x.NgayTao)
+                .Take(5)
+                .Select(x => new BangLuongDuyetItem
+                {
+                    HoTen = x.NhanVien!.HoTen,
+                    PhongBan = x.NhanVien.PhongBan!.TenPhongBan,
+                    ThucLinh = x.ThucLinh,
+                    Thang = $"{x.Thang}/{x.Nam}"
+                })
+                .ToListAsync();
+
             var vm = new DashboardViewModel
             {
-                TongNhanVien      = tongNV,
-                NhanVienMoi       = nvMoiThang,
-                TongLuongThang    = 0,       // TODO: sau khi có module Bảng Lương
-                TangLuongPct      = 0,
-                NgayCongTrungBinh = 0,       // TODO: sau khi có module Chấm Công
+                TongNhanVien = tongNV,
+                NhanVienMoi = nvMoiThang,
+
+                TongLuongThang = tongLuongThang,
+                TangLuongPct = 0,
+
+                NgayCongTrungBinh = 0,
                 ChenhLechNgayCong = 0,
-                BangLuongChoDuyet = 0,       // TODO: sau khi có module Bảng Lương
-                LuongTheoThang    = new List<LuongThangItem>(),
-                LuongTheoPhong    = phongBanData,
-                NhanVienMoiNhat   = nvMoiNhat,
-                BangLuongCanDuyet = new List<BangLuongDuyetItem>(),
+
+                BangLuongChoDuyet = bangLuongChoDuyet,
+
+                LuongTheoThang = luongTheoThang,
+                LuongTheoPhong = phongBanData,
+
+                NhanVienMoiNhat = nvMoiNhat,
+                BangLuongCanDuyet = bangLuongCanDuyet
             };
 
             return View(vm);

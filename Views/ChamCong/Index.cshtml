@@ -93,7 +93,7 @@
 <div class="card fade-in" style="margin-bottom:18px;">
     <div class="card-body" style="padding:14px 20px;">
         <form method="get" asp-action="Index" id="filterForm">
-            <div class="cc-toolbar">
+            <div class="cc-toolbar" style="flex-wrap:wrap;row-gap:10px;">
 
                 <!-- Điều hướng tháng -->
                 <div class="cc-month-nav">
@@ -183,9 +183,19 @@ else
                 <span style="font-size:12px;color:var(--text-muted);">
                     Click ô để đổi trạng thái
                 </span>
-                <div id="saveIndicator" style="display:none;align-items:center;gap:5px;font-size:12px;color:var(--success);font-weight:600;">
-                    <i data-lucide="check-circle" style="width:13px;height:13px;"></i>
-                    Đã lưu
+                <div id="saveBar" style="display:none;align-items:center;gap:10px;">
+                    <span style="font-size:13px;color:var(--warning);font-weight:600;display:flex;align-items:center;gap:5px;">
+                        <i data-lucide="alert-circle" style="width:14px;height:14px;"></i>
+                        Có thay đổi chưa lưu
+                    </span>
+                    <button id="btnLuuTatCa" class="btn btn-sm btn-primary" style="gap:6px;">
+                        <i data-lucide="save" style="width:14px;height:14px;"></i>
+                        Lưu tất cả thay đổi
+                    </button>
+                    <button id="btnHoanTac" class="btn btn-sm btn-outline" style="gap:6px;">
+                        <i data-lucide="undo" style="width:14px;height:14px;"></i>
+                        Hoàn tác
+                    </button>
                 </div>
             </div>
         </div>
@@ -274,6 +284,7 @@ else
 }
 
 @section Scripts {
+@Html.AntiForgeryToken()
 <script>
 (function () {
     // Thứ tự vòng xoay khi click

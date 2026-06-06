@@ -14,6 +14,26 @@ namespace SalaryManagementApp.Migrations
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
+                name: "NguoiDungs",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    TenDangNhap = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    MatKhau = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    HoTen = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    Email = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    SoDienThoai = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    VaiTro = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    AnhDaiDien = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    NgayTao = table.Column<DateTime>(type: "datetime2", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_NguoiDungs", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "PhongBans",
                 columns: table => new
                 {
@@ -143,7 +163,7 @@ namespace SalaryManagementApp.Migrations
                     { 1, "Phòng phát triển phần mềm", new DateTime(2020, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Kỹ Thuật" },
                     { 2, "Phòng quản lý nhân sự", new DateTime(2020, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Nhân Sự" },
                     { 3, "Phòng tài chính kế toán", new DateTime(2020, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Kế Toán" },
-                    { 4, "Phòng kinh doanh & marketing", new DateTime(2020, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Kinh Doanh" }
+                    { 4, "Phòng kinh doanh", new DateTime(2020, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), "Kinh Doanh" }
                 });
 
             migrationBuilder.CreateIndex(
@@ -155,6 +175,18 @@ namespace SalaryManagementApp.Migrations
                 name: "IX_ChamCongs_NhanVienId",
                 table: "ChamCongs",
                 column: "NhanVienId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_NhanViens_Email",
+                table: "NhanViens",
+                column: "Email",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_NhanViens_MaNhanVien",
+                table: "NhanViens",
+                column: "MaNhanVien",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_NhanViens_PhongBanId",
@@ -172,6 +204,9 @@ namespace SalaryManagementApp.Migrations
         {
             migrationBuilder.DropTable(
                 name: "ChamCongs");
+
+            migrationBuilder.DropTable(
+                name: "NguoiDungs");
 
             migrationBuilder.DropTable(
                 name: "PhuCaps");

@@ -1,0 +1,197 @@
+@model SalaryManagementApp.Models.BangLuong
+@using SalaryManagementApp.Models
+@{
+    ViewData["Title"] = "Phiếu lương";
+    var ngayCong   = (int)ViewBag.NgayCong;
+    var ngayPhep   = (int)ViewBag.NgayPhep;
+    var ngayVang   = (int)ViewBag.NgayVang;
+    var ngayChuan  = (int)ViewBag.NgayChuan;
+    var ngayChuaCC = (int)ViewBag.NgayChuaCC;
+
+    decimal heSo = ngayChuan > 0
+        ? ((decimal)ngayCong + (decimal)ngayPhep * 0.5m) / ngayChuan
+        : 0;
+    decimal tongKhauTru = Model.BHXH + Model.ThueTNCN;
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/bangluong.css" asp-append-version="true" />
+}
+
+<div class="page-header fade-in">
+    <div class="page-header-left">
+        <h1>Phiếu lương — @Model.NhanVien?.HoTen</h1>
+        <p>Tháng @Model.Thang/@Model.Nam · @Model.NhanVien?.MaNhanVien</p>
+    </div>
+    <div class="page-header-right">
+        <a asp-action="Index" asp-route-thang="@Model.Thang" asp-route-nam="@Model.Nam"
+           class="btn btn-outline">
+            <i data-lucide="arrow-left" style="width:16px;height:16px;"></i>
+            Quay lại
+        </a>
+        <button onclick="window.print()" class="btn btn-primary">
+            <i data-lucide="printer" style="width:16px;height:16px;"></i>
+            In phiếu lương
+        </button>
+    </div>
+</div>
+
+<div class="bl-detail-grid fade-in">
+
+    <!-- CỘT TRÁI: Phiếu lương chính -->
+    <div style="display:flex;flex-direction:column;gap:18px;">
+
+        <!-- Thông tin nhân viên -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i data-lucide="user" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                    Thông tin nhân viên
+                </div>
+                <span class="bl-badge @(Model.TrangThai == TrangThaiBangLuong.DaThanhToan ? "bl-badge-paid" : Model.TrangThai == TrangThaiBangLuong.DaDuyet ? "bl-badge-approved" : "bl-badge-pending")">
+                    @(Model.TrangThai == TrangThaiBangLuong.DaThanhToan ? "Đã thanh toán" : Model.TrangThai == TrangThaiBangLuong.DaDuyet ? "Đã duyệt" : "Chờ duyệt")
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="bl-info-grid">
+                    <div class="bl-info-item">
+                        <span class="bl-info-label">Họ tên</span>
+                        <span class="bl-info-val">@Model.NhanVien?.HoTen</span>
+                    </div>
+                    <div class="bl-info-item">
+                        <span class="bl-info-label">Mã NV</span>
+                        <span class="bl-info-val">@Model.NhanVien?.MaNhanVien</span>
+                    </div>
+                    <div class="bl-info-item">
+                        <span class="bl-info-label">Phòng ban</span>
+                        <span class="bl-info-val">@Model.NhanVien?.PhongBan?.TenPhongBan</span>
+                    </div>
+                    <div class="bl-info-item">
+                        <span class="bl-info-label">Chức vụ</span>
+                        <span class="bl-info-val">@Model.NhanVien?.ChucVu</span>
+                    </div>
+                    <div class="bl-info-item">
+                        <span class="bl-info-label">Kỳ lương</span>
+                        <span class="bl-info-val fw-700">Tháng @Model.Thang/@Model.Nam</span>
+                    </div>
+                    <div class="bl-info-item">
+                        <span class="bl-info-label">Ngày tạo</span>
+                        <span class="bl-info-val">@Model.NgayTao.ToString("dd/MM/yyyy")</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chi tiết tính lương -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i data-lucide="calculator" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                    Chi tiết tính lương
+                </div>
+            </div>
+            <div class="card-body" style="padding:0;">
+                <!-- Phần thu nhập -->
+                <div class="bl-section-title">Thu nhập</div>
+                <div class="bl-calc-row">
+                    <span>Lương cơ bản</span>
+                    <span class="bl-calc-val">@Model.LuongCoBan.ToString("N0") ₫</span>
+                </div>
+                <div class="bl-calc-row bl-calc-sub">
+                    <span>Hệ số ngày công (@ngayCong + @ngayPhep×0.5 / @ngayChuan ngày)</span>
+                    <span class="bl-calc-val" style="color:var(--primary);">×@heSo.ToString("0.###")</span>
+                </div>
+                <div class="bl-calc-row bl-calc-total-add">
+                    <span>Lương thực tế</span>
+                    <span class="bl-calc-val bl-money">
+                        @((Model.ThucLinh + tongKhauTru).ToString("N0")) ₫
+                    </span>
+                </div>
+
+                <!-- Phần khấu trừ -->
+                <div class="bl-section-title" style="color:var(--danger);">Khấu trừ</div>
+                <div class="bl-calc-row">
+                    <span>BHXH (8% × lương cơ bản)</span>
+                    <span class="bl-calc-val" style="color:var(--danger);">−@Model.BHXH.ToString("N0") ₫</span>
+                </div>
+                <div class="bl-calc-row">
+                    <span>Thuế TNCN (lũy tiến)</span>
+                    <span class="bl-calc-val" style="color:var(--warning);">−@Model.ThueTNCN.ToString("N0") ₫</span>
+                </div>
+                <div class="bl-calc-row bl-calc-sub">
+                    <span>Giảm trừ bản thân: 11,000,000 ₫/tháng</span>
+                    <span style="font-size:12px;color:var(--text-muted);">đã trừ</span>
+                </div>
+                <div class="bl-calc-row bl-calc-total-sub">
+                    <span>Tổng khấu trừ</span>
+                    <span class="bl-calc-val" style="color:var(--danger);">−@tongKhauTru.ToString("N0") ₫</span>
+                </div>
+
+                <!-- Thực lĩnh -->
+                <div class="bl-thuc-linh-row">
+                    <span style="font-size:15px;font-weight:700;color:var(--text-primary);">THỰC LĨNH</span>
+                    <span class="bl-thuc-linh-val">@Model.ThucLinh.ToString("N0") ₫</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- CỘT PHẢI: Chấm công -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i data-lucide="calendar-check" style="width:17px;height:17px;stroke:var(--primary);fill:none;"></i>
+                    Tổng hợp chấm công
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Tóm tắt -->
+                <div class="bl-cc-summary">
+                    <div class="bl-cc-item" style="border-color:#0D9488;">
+                        <div class="bl-cc-val" style="color:#0D9488;">@ngayCong</div>
+                        <div class="bl-cc-lbl">Ngày công</div>
+                    </div>
+                    <div class="bl-cc-item" style="border-color:#6C63FF;">
+                        <div class="bl-cc-val" style="color:#6C63FF;">@ngayPhep</div>
+                        <div class="bl-cc-lbl">Nghỉ phép</div>
+                    </div>
+                    <div class="bl-cc-item" style="border-color:#EF4444;">
+                        <div class="bl-cc-val" style="color:#EF4444;">@ngayVang</div>
+                        <div class="bl-cc-lbl">Vắng</div>
+                    </div>
+                    <div class="bl-cc-item" style="border-color:var(--border);">
+                        <div class="bl-cc-val" style="color:var(--text-muted);">@ngayChuaCC</div>
+                        <div class="bl-cc-lbl">Chưa CC</div>
+                    </div>
+                </div>
+
+                <!-- Progress -->
+                <div style="margin:16px 0 8px;font-size:12px;color:var(--text-muted);font-weight:600;">
+                    Ngày công đạt @Math.Min(100, (int)(heSo * 100))% / @ngayChuan ngày chuẩn
+                </div>
+                <div style="height:8px;background:var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px;">
+                    <div style="height:100%;width:@(Math.Min(100, (int)(heSo * 100)))%;background:linear-gradient(90deg,#0D9488,#14B8A6);border-radius:10px;transition:width 0.6s ease;"></div>
+                </div>
+
+                <!-- Chú thích -->
+                <div style="display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--border);">
+                    <div style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
+                        <span>Ngày công chuẩn tháng:</span>
+                        <span style="font-weight:700;color:var(--text-primary);">@ngayChuan ngày</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
+                        <span>Nghỉ phép tính 50%:</span>
+                        <span style="font-weight:700;color:#6C63FF;">@(ngayPhep * 0.5) ngày</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--text-muted);display:flex;justify-content:space-between;">
+                        <span>Hệ số thực tế:</span>
+                        <span style="font-weight:700;color:var(--primary);">@heSo.ToString("0.###")</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
